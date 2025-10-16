@@ -1,0 +1,17 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "FlowCode"
+		},
+		{
+			"path": "FlowCodeWeb"
+		},
+		{
+			"path": "FlowCodeApp"
+		}
+	],
+	"settings": {}
+}
