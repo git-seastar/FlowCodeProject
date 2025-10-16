@@ -5,7 +5,7 @@ import { WebView } from 'react-native-webview';
 import type { WebViewMessageEvent } from 'react-native-webview';
 
 // ⚠️ 중요: 본인 PC의 IP 주소로 변경하세요!
-const WEB_APP_URL = 'http://172.30.1.20:5173'; 
+const WEB_APP_URL = 'http://192.168.152.1:5173'; 
 
 // npx expo start --tunnel
 
