@@ -1,37 +1,58 @@
-/**
- * @file App.tsx
- * @description React Flow 에디터와 하단 패널을 조합하고,
- * 네이티브와의 통신 로직을 관리하는 메인 파일입니다.
- */
 import React, { useState, useCallback, useEffect } from 'react';
 import ReactFlow, {
   Controls,
   Background,
+  BackgroundVariant,
   addEdge,
-  useNodesState,
-  useEdgesState,
+  useNodesState, // v11의 핵심 훅
+  useEdgesState, // v11의 핵심 훅
   ReactFlowProvider, // React Flow의 내부 상태에 접근하기 위해 필요
   useReactFlow,       // React Flow 인스턴스에 접근하기 위한 훅
 } from 'reactflow';
-import type { Node, Edge, Connection } from 'reactflow';
+import type {
+  Node,
+  Edge,
+  Connection,
+} from 'reactflow';
 import 'reactflow/dist/style.css';
+import DefaultNode from './dftNd.tsx';
+import './App.css';
+import {
+  PrintNode,
+  VariableNode,
+  BottomPanel,
+} from '../components';
 
-// 새로 만든 BottomPanel과 커스텀 노드들을 import 합니다.
-import { BottomPanel } from '../components/BottomPanel';
-import { VariableNode } from '../components/VariableNode';
-import { PrintNode } from '../components/PrintNode';
 
-// --- 초기 데이터 및 설정 ---
-const initialNodes: Node[] = [];
-const initialEdges: Edge[] = [];
+
+const GRID_SIZE: [number, number] = [120,50];
 const nodeTypes = {
+  start:DefaultNode,
+  default: DefaultNode, // 'custom'이라는 타입 이름으로 등록
+  finish:DefaultNode,
   variableNode: VariableNode,
   printNode: PrintNode,
 };
+//npm run dev -- --host
+const initialNodes: Node[] = [
+  { id: '1', type: 'start', data: { label: '시작' }, position: { x: 360, y: 180 } },
+  { id: '2', type: 'default', data: { label: '변' }, position: { x: 480, y: 240 } },
+  { id: '3', type: 'finish', data: { label: '끝' }, position: { x: 480, y: 300 } },
+  { id: '4', type: 'custsom', data: { label: '변수 선언: msg = "Hello FlowCode!"' }, position: { x: 600, y: 240 } },
+];
+const initialEdges: Edge[] = [
+  { id: 'e1-2', source: '1', target: '2' },
+];
+
 const isReactNativeWebView = typeof window !== 'undefined' && window.ReactNativeWebView;
 
-// ReactFlowProvider 내부에서 렌더링되어야 하는 실제 에디터 컴포넌트
+
+
+
+
+
 function FlowEditor() {
+  // v11 방식: useNodesState와 useEdgesState 훅으로 상태 관리
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const [previewOutput, setPreviewOutput] = useState<string>('');
@@ -39,12 +60,12 @@ function FlowEditor() {
   // useReactFlow 훅을 사용하여 React Flow의 내부 함수(project 등)에 접근합니다.
   const { project } = useReactFlow();
 
-  // 사용자가 노드를 서로 연결했을 때 호출되는 콜백 함수
+  // v11 방식: Connection 타입을 포함한 onConnect 핸들러
   const onConnect = useCallback(
     (params: Edge | Connection) => setEdges((eds) => addEdge(params, eds)),
     [setEdges]
   );
-  
+
   /**
    * 하단 패널에서 노드 추가 요청이 오면 실행되는 함수
    * @param {string} type - 추가할 노드의 타입 (e.g., 'variableNode')
@@ -64,10 +85,8 @@ function FlowEditor() {
     };
     setNodes((nds) => nds.concat(newNode));
   }, [project, setNodes]);
-  
-  /**
-   * '결과 확인' 버튼을 클릭했을 때 네이티브로 실행을 요청하는 함수
-   */
+
+  // "결과 보기" 및 Native 통신 관련 로직은 이전과 동일합니다.
   const handleRunCode = () => {
     if (isReactNativeWebView) {
       window.ReactNativeWebView.postMessage(JSON.stringify({
@@ -88,7 +107,7 @@ function FlowEditor() {
       }));
     }
   }, [nodes, edges]);
-
+  
   // Native로부터 메시지 수신 useEffect
   useEffect(() => {
     const handleNativeMessage = (event: MessageEvent) => {
@@ -124,25 +143,24 @@ function FlowEditor() {
   }, [setNodes]);
 
   return (
-    // 레이아웃을 세로 방향(flexDirection: 'column')으로 변경합니다.
-    <div style={{ width: '100vw', height: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {/* React Flow 캔버스 영역 */}
+    <div style={{ width: '100vw', height: '100vh', display: 'flex', flexDirection: 'column'  }}>
       <div style={{ flex: 1 }}>
-        <ReactFlow
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          nodeTypes={nodeTypes}
-          fitView
-        >
-          <Controls />
-          <Background />
-        </ReactFlow>
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        nodeTypes={nodeTypes}
+        snapToGrid={true}
+        snapGrid={GRID_SIZE}
+        fitView
+      >
+        <Controls />
+        <Background variant={BackgroundVariant.Dots} gap={GRID_SIZE} size={3}/>
+      </ReactFlow>
       </div>
-      
-      {/* 하단 패널 컴포넌트를 추가하고 필요한 함수와 데이터를 props로 전달합니다. */}
+
       <BottomPanel 
         onAddNode={addNode}
         onRunCode={handleRunCode}
@@ -152,12 +170,4 @@ function FlowEditor() {
   );
 }
 
-// 최상위 App 컴포넌트는 ReactFlowProvider로 FlowEditor를 감싸는 역할만 합니다.
-// 이렇게 해야 FlowEditor 내부에서 useReactFlow 훅을 사용할 수 있습니다.
-export default function App() {
-  return (
-    <ReactFlowProvider>
-      <FlowEditor />
-    </ReactFlowProvider>
-  );
-}
+export default function App() { return ( <ReactFlowProvider> <FlowEditor /> </ReactFlowProvider> ); }

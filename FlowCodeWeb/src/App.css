@@ -1,4 +1,4 @@
-#root {
+/*#root {
   max-width: 1280px;
   margin: 0 auto;
   padding: 2rem;
@@ -39,4 +39,30 @@
 
 .read-the-docs {
   color: #888;
+}
+
+*/
+.react-flow__node {
+  width: 120px !important;
+  height: 50px !important;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+.react-flow__node-default.selected {
+  outline: none;
+  border: none;
+}
+.node-content.finish,.node-content.start{
+border: 1px solid #000000 !important;  /* 테두리 색 */
+  background: #000000 !important;        /* 배경 색 */
+  color: white !important;               /* 글자 색 */
+}
+.node-content.default{
+border: 1px solid #777 !important;  /* 테두리 색 */
+  background: white !important;        /* 배경 색 */
+  color: black !important;               /* 글자 색 */
 }
