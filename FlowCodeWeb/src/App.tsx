@@ -92,7 +92,7 @@ const executePythonCode = (code: string): Promise<string> => {
       // 실행 중 오류가 발생하면 오류 메시지를 반환합니다.
       reject(err.toString());
     });
-  });
+  }); 
 };
 
 
