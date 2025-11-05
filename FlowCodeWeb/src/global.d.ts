@@ -1,7 +1,16 @@
-// 이 파일은 타입스크립트에게 window 객체 안에 ReactNativeWebView 객체가 존재할 수 있음을 알려주는 역할을 합니다.
-// 이 파일이 없으면 타입스크립트는 window.ReactNativeWebView를 알 수 없는 속성으로 간주하여 오류를 발생시킵니다.
+/**
+ * @file global.d.ts
+ * @description 이 프로젝트에서 사용되는 전역(global) 변수들의 타입을 타입스크립트에게 알려주는 파일입니다.
+ */
 interface Window {
   ReactNativeWebView: {
     postMessage: (message: string) => void;
   };
 }
+
+/**
+ * npm으로 설치한 Skulpt 라이브러리가 전역 스코프에 'Sk'라는 객체를 생성한다고
+ * 타입스크립트에게 알려줍니다.
+ */
+declare const Sk: any;
+

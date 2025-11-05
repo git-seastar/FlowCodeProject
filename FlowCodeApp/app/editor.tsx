@@ -1,133 +1,219 @@
 /**
  * @file editor.tsx
- * @description WebView를 통해 React Flow 웹 에디터를 렌더링하고,
- * 웹에서 받은 노드 데이터를 실제 Python 코드로 변환하는 로직을 관리합니다.
+ * @description (V3.1) 'type' 속성 충돌을 해결합니다.
+ * - 엣지의 'type' 대신 'data.flowType'을 읽도록 컴파일러 로직을 수정합니다.
  */
 import React, { useRef } from 'react';
-import { StyleSheet, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, StyleSheet, Alert } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { WebView as WebViewType, WebViewMessageEvent } from 'react-native-webview';
 
-// --- 타입 정의 ---
+// --- 타입 정의 (수정) ---
 interface FlowNode {
   id: string;
   type?: string;
-  data: { label?: string };
+  data: { 
+    label?: string;
+    varName?: string;
+    value?: any;
+    outputVar?: string;
+    expression?: string;
+  };
 }
 interface FlowEdge {
+  id: string;
   source: string;
   target: string;
+  type?: string; // React Flow 렌더링 타입 (예: 'smoothstep')
+  sourceHandle?: string;
+  targetHandle?: string;
+  data?: { // (추가)
+    flowType: string; // 우리의 로직 타입: 'codeFlow' 또는 'dataFlow'
+  };
 }
 
-// --- 상수 정의 ---
-// ⚠️ 중요: 개발 환경에 맞는 본인 PC의 IP 주소로 반드시 변경해야 합니다!
-const WEB_APP_URL = 'http://172.30.1.20:5173'; 
+// ⚠️ 중요: IP 주소를 확인하세요!
+const WEB_APP_URL = 'http://192.168.1.5:5173'; // 예시 IP
 
-// --- 핵심 로직: 컴파일러 및 코드 생성기 ---
+// --- 핵심 로직: V4 컴파일러 (수정) ---
 
 /**
- * 컴파일러 함수: 순서 없는 노드와 엣지 데이터를 받아 실행 순서대로 정렬합니다. (이전과 동일)
+ * 컴파일러 함수 (수정)
+ * 'edge.type' 대신 'edge.data.flowType'을 기준으로 필터링합니다.
  */
 const compileFlow = (nodes: FlowNode[], edges: FlowEdge[]): FlowNode[] => {
+  console.log("[LOG]   ➡️ compileFlow (V4.1): 컴파일 시작...");
   if (nodes.length === 0) return [];
+
   const nodeMap = new Map(nodes.map(node => [node.id, node]));
-  const edgeMap = new Map(edges.map(edge => [edge.source, edge]));
+  
+  // (수정) edge.type === 'codeFlow' 대신 edge.data?.flowType === 'codeFlow' 사용
+  const codeEdges = edges.filter(edge => edge.data?.flowType === 'codeFlow');
+  const edgeMap = new Map(codeEdges.map(edge => [edge.source, edge]));
+  
   const startNode = nodes.find(n => n.type === 'input');
-  if (!startNode) return []; 
+  if (!startNode) {
+    console.log("[LOG]   ➡️ compileFlow (V4.1): 시작 노드를 찾을 수 없습니다.");
+    return []; 
+  }
+
   const sortedNodes: FlowNode[] = [];
   let currentNode: FlowNode | undefined = startNode;
   while (currentNode) {
-    // 'input' 타입 노드는 실제 코드에 포함시키지 않습니다.
-    if (currentNode.type !== 'input') {
-      sortedNodes.push(currentNode);
-    }
+    sortedNodes.push(currentNode);
     const nextEdge = edgeMap.get(currentNode.id);
     if (!nextEdge) break;
     currentNode = nodeMap.get(nextEdge.target);
   }
+  
+  console.log(`[LOG]   ➡️ compileFlow (V4.1): 노드 정렬 완료 (${sortedNodes.length}개).`);
   return sortedNodes;
 };
 
 /**
- * (새로운 기능) Python 코드 생성기: 정렬된 노드를 실제 Python 코드 문자열로 변환합니다.
- * @param {FlowNode[]} sortedNodes - compileFlow 함수를 통해 정렬된 노드 배열
- * @returns {string} 실행 가능한 Python 코드 문자열
+ * (V4) Python 코드 생성기 (수정)
+ * 'edge.type' 대신 'edge.data.flowType'을 기준으로 필터링합니다.
  */
-const generatePythonCode = (sortedNodes: FlowNode[]): string => {
-  if (sortedNodes.length === 0) return '# 실행할 노드가 없습니다.';
+const generatePythonCode = (sortedNodes: FlowNode[], allEdges: FlowEdge[]): string => {
+  console.log("[LOG]   ➡️ generatePythonCode (V4.1): Python 코드 생성 시작...");
+  if (sortedNodes.length === 0) {
+    return '# 시작(input) 노드를 찾거나 노드를 연결해야 합니다.';
+  }
 
-  // 각 노드의 라벨을 코드 한 줄로 변환하여 배열에 저장합니다.
-  const codeLines = sortedNodes.map(node => {
-    const label = node.data.label || '';
-    // 노드 타입에 따라 다른 전처리가 필요할 수 있지만, 지금은 라벨을 그대로 사용합니다.
-    // (예: variableNode, operationNode, printNode 모두 label이 유효한 Python 코드라고 가정)
-    return label;
-  });
+  let pythonCode = '';
+  const dataOutputs = new Map<string, string>();
+  const dataConnections = new Map<string, string>();
 
-  // 배열의 각 줄을 개행 문자(\n)로 합쳐 하나의 코드 문자열로 만듭니다.
-  return codeLines.join('\n');
+  // (수정) edge.type === 'dataFlow' 대신 edge.data?.flowType === 'dataFlow' 사용
+  const dataEdges = allEdges.filter(edge => edge.data?.flowType === 'dataFlow');
+  for (const edge of dataEdges) {
+    if (edge.target && edge.targetHandle) {
+      dataConnections.set(`${edge.target}/${edge.targetHandle}`, edge.source);
+    }
+  }
+
+  /**
+   * 템플릿의 플레이스홀더(input_1 등)를 실제 Python 변수명으로 치환하는 헬퍼 함수
+   */
+  const resolveInputs = (node: FlowNode, template: string): string => {
+    let resolvedTemplate = template;
+    const placeholders = template.match(/input_\d+/g) || [];
+    
+    for (const placeholder of placeholders) {
+      const handleId = `data_in_${placeholder.split('_')[1]}`;
+      const sourceNodeId = dataConnections.get(`${node.id}/${handleId}`);
+      
+      if (sourceNodeId) {
+        const inputVarName = dataOutputs.get(sourceNodeId);
+        if (inputVarName) {
+          resolvedTemplate = resolvedTemplate.replace(placeholder, inputVarName);
+        } else {
+          throw new Error(`데이터 연결 오류: 노드 ${sourceNodeId}가 데이터 출력(data_out)을 제공하지 않습니다.`);
+        }
+      } else {
+        throw new Error(`데이터 누락: 노드 ${node.id}의 ${placeholder} 입력이 비어있습니다.`);
+      }
+    }
+    return resolvedTemplate;
+  };
+
+  try {
+    for (const node of sortedNodes) {
+      let lineOfCode = '';
+      switch (node.type) {
+        case 'input':
+          continue; 
+
+        case 'variableNode':
+          lineOfCode = `${node.data.varName || 'var'} = ${node.data.value || 'None'}`;
+          dataOutputs.set(node.id, node.data.varName || 'var');
+          break;
+        
+        case 'operationNode':
+          const resolvedExpression = resolveInputs(node, node.data.expression || '');
+          lineOfCode = `${node.data.outputVar || 'result'} = ${resolvedExpression}`;
+          dataOutputs.set(node.id, node.data.outputVar || 'result');
+          break;
+        
+        case 'printNode':
+          const resolvedPrintExpression = resolveInputs(node, node.data.expression || '');
+          lineOfCode = `print(${resolvedPrintExpression})`;
+          break;
+      }
+      
+      if (node.type !== 'input') {
+        pythonCode += `${lineOfCode}\n`;
+      }
+    }
+  } catch (error) {
+    console.error("[LOG]   ➡️ generatePythonCode (V4.1): 코드 생성 중 오류 발생", error);
+    return `# 코드 생성 중 오류가 발생했습니다:\n# ${error.message}`;
+  }
+  
+  console.log("[LOG]   ➡️ generatePythonCode (V4.1): Python 코드 생성 완료.");
+  return pythonCode.trim();
 };
 
 
-// --- React 컴포넌트 ---
+// --- React 컴포넌트 (변경 없음) ---
 export default function EditorScreen() {
   const webviewRef = useRef<WebViewType>(null);
 
   /**
-   * '결과 확인' 버튼 클릭 시 실행되는 시뮬레이션 함수
+   * '결과 확인' 버튼 클릭 시 실행되는 함수
    */
   const runSimulation = (flowData: { nodes: FlowNode[], edges: FlowEdge[] }) => {
-    // 1. 실행 순서대로 노드를 정렬합니다.
-    const executionSteps = compileFlow(flowData.nodes, flowData.edges);
+    console.log("[LOG] 📱 Native: 'RUN_CODE' 처리 시작...");
+    const { nodes, edges } = flowData;
+
+    const executionSteps = compileFlow(nodes, edges);
     if (executionSteps.length === 0) {
       Alert.alert("실행 오류", "실행할 노드가 없거나 시작 노드가 없습니다.");
       return;
     }
 
-    // 2. 최종 실행될 Python 코드를 생성합니다.
-    const finalCode = generatePythonCode(executionSteps);
+    const pythonCode = generatePythonCode(executionSteps, edges);
+    console.log("Generated Python Code (V4.1):\n", pythonCode);
 
-    // 3. 각 단계별로 노드를 하이라이트합니다.
-    executionSteps.forEach((step, index) => {
-      setTimeout(() => {
-        webviewRef.current?.postMessage(JSON.stringify({
-          type: 'HIGHLIGHT_NODE',
-          payload: { nodeId: step.id },
-        }));
-
-        // 4. 마지막 단계에서, 최종 결과로 '실행된 결과'가 아닌 '생성된 코드'를 보냅니다.
-        //    (향후 이 코드를 Skulpt로 실행하고 그 결과를 보낼 수 있습니다.)
-        if (index === executionSteps.length - 1) {
-          webviewRef.current?.postMessage(JSON.stringify({
-            type: 'SHOW_RESULT',
-            payload: { output: finalCode },
-          }));
-        }
-      }, index * 1000);
-    });
+    webviewRef.current?.postMessage(JSON.stringify({
+      type: 'EXECUTE_CODE',
+      payload: { code: pythonCode },
+    }));
   };
 
   /**
    * WebView로부터 메시지를 수신했을 때 호출되는 이벤트 핸들러
    */
   const handleMessage = (event: WebViewMessageEvent) => {
-    const data = JSON.parse(event.nativeEvent.data);
+    console.log("[LOG] 📱 Native: 메시지 수신 시도."); 
+    let data;
+    try {
+      data = JSON.parse(event.nativeEvent.data);
+      console.log(`[LOG] 📱 Native: '${data.type}' 메시지 수신 완료.`); 
+    } catch (e) {
+      console.error("[LOG] 📱 Native: 수신한 메시지 파싱 실패.", event.nativeEvent.data); 
+      return;
+    }
 
     if (data.type === 'RUN_CODE') {
       runSimulation(data.payload);
     } else if (data.type === 'REQUEST_PREVIEW') {
-      // 실시간 미리보기 요청을 받으면, 노드를 Python 코드로 변환하여 웹으로 보내줍니다.
-      const sortedNodes = compileFlow(data.payload.nodes, data.payload.edges);
-      const pythonCode = generatePythonCode(sortedNodes);
+      console.log("[LOG] 📱 Native: 'REQUEST_PREVIEW' 처리 시작..."); 
+      const { nodes, edges } = data.payload;
+      
+      const sortedNodes = compileFlow(nodes, edges);
+      const pythonCode = generatePythonCode(sortedNodes, edges);
+      
+      console.log(`[LOG] 💻 Native: 'EXECUTE_PREVIEW_CODE' 메시지 전송 (내용: ${pythonCode.replace(/\n/g, "\\n")})`);
       
       webviewRef.current?.postMessage(JSON.stringify({
-        type: 'UPDATE_PREVIEW',
-        payload: { output: pythonCode }, // 이제 'output'은 실행 결과가 아닌 코드 자체입니다.
+        type: 'EXECUTE_PREVIEW_CODE',
+        payload: { code: pythonCode },
       }));
     }
   };
 
+  // --- 렌더링 (변경 없음) ---
   return (
     <SafeAreaView style={styles.container}>
       <WebView
@@ -140,6 +226,7 @@ export default function EditorScreen() {
           Alert.alert('WebView Error', `Error loading URL: ${nativeEvent.description}`);
         }}
         userAgent="FlowCode-WebView"
+        webviewDebuggingEnabled={true} 
       />
     </SafeAreaView>
   );

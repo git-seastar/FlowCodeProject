@@ -1,29 +1,44 @@
 /**
  * @file OperationNode.tsx
- * @description '연산' 기능을 위한 커스텀 노드 컴포넌트입니다.
+ * @description (V4) '연산' 노드. data.outputVar와 data.expression을 표시합니다.
  */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 
-export function OperationNode({ data }: NodeProps<{ label: string }>) {
+// 핸들 스타일 (V2와 동일)
+const handleStyle = { width: 10, height: 10 };
+const codeHandleStyle = { ...handleStyle, background: '#555' };
+const dataHandleStyle = { ...handleStyle, background: '#3498db', borderRadius: '50%' };
+
+// (V4) data의 타입을 구체화합니다.
+interface OperationData {
+  outputVar: string;
+  expression: string;
+}
+
+export function OperationNode({ data }: NodeProps<OperationData>) {
   return (
-    // 노드의 전체적인 스타일을 정의합니다. (연산을 의미하는 주황색 계열)
     <div style={{
-      background: '#fff3cd',
-      border: '1px solid #ffe69c',
-      borderRadius: '5px',
-      padding: '10px 15px',
-      fontSize: '14px',
-      width: '200px',
+      background: '#fff3cd', border: '1px solid #ffe69c', borderRadius: 5,
+      padding: '10px 15px', fontSize: '14px', width: '200px',
     }}>
-      {/* Handle은 다른 노드와 연결되는 '연결점'입니다. */}
-      <Handle type="target" position={Position.Top} />
+      <Handle type="target" position={Position.Left} id="code_in" style={codeHandleStyle} />
+      {/* (V4) 데이터 입력 핸들. expression의 'input_1'에 값을 전달합니다. */}
+      <Handle type="target" position={Position.Top} id="data_in_1" style={dataHandleStyle} />
+      
       <div>
         <strong>연산</strong>
-        <p style={{ margin: '5px 0 0', color: '#664d03', fontFamily: 'monospace' }}>{data.label}</p>
+        {/* (V4) label 대신 outputVar와 expression을 표시합니다. */}
+        <p style={{ margin: '5px 0 0', color: '#664d03', fontFamily: 'monospace' }}>
+          {data.outputVar || 'result'} = {data.expression || '...'}
+        </p>
       </div>
-      <Handle type="source" position={Position.Bottom} />
+      
+      <Handle type="source" position={Position.Right} id="code_out" style={codeHandleStyle} />
+      {/* (V4) 데이터 출력 핸들. 'outputVar' 변수 값을 전달합니다. */}
+      <Handle type="source" position={Position.Bottom} id="data_out_1" style={dataHandleStyle} />
     </div>
   );
 }
+
