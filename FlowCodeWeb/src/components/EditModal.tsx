@@ -1,41 +1,48 @@
 /**
  * @file EditModal.tsx
- * @description (V4) 노드 타입(type)에 따라
- * 다른 입력 폼을 동적으로 보여주는 모달 컴포넌트입니다.
+ * @description (V5.1) 'ifNode' 폼을 포함하며,
+ * (추가) 'onDelete' prop을 받아 '노드 삭제' 버튼을 렌더링합니다.
  */
 import React, { useState, useEffect } from 'react';
 import type { Node } from 'reactflow';
 
-// 이 컴포넌트가 부모(App.tsx)로부터 받을 props 타입 정의
 interface EditModalProps {
-  node: Node | null; // 현재 편집 중인 노드
-  onSave: (newData: object) => void; // (V4) string 대신 data 객체 전체를 저장
+  node: Node | null;
+  onSave: (newData: object) => void;
   onClose: () => void;
+  onDelete: (nodeId: string) => void; // (추가) 노드 삭제를 위한 콜백
 }
 
-export function EditModal({ node, onSave, onClose }: EditModalProps) {
-  // 노드의 전체 data 객체를 상태로 관리합니다.
+export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
   const [data, setData] = useState<any>({});
 
-  // 모달이 열릴 때마다(node prop이 바뀔 때마다) 실행됩니다.
   useEffect(() => {
     if (node) {
-      setData(node.data || {}); // 현재 노드의 data를 state에 복사
+      setData(node.data || {});
     }
   }, [node]);
 
-  // '저장' 버튼 클릭 시
   const handleSave = () => {
-    onSave(data); // 부모에게 수정된 data 객체 전체를 전달
+    onSave(data);
     onClose();
   };
 
-  // 모달이 닫혀있으면(node가 null이면) 아무것도 렌더링하지 않습니다.
+  /**
+   * (추가) '삭제' 버튼 클릭 시
+   */
+  const handleDelete = () => {
+    if (node) {
+      // (참고) 여기에서 "정말 삭제하시겠습니까?" 확인 팝업을 띄울 수 있습니다.
+      onDelete(node.id); // 부모에게 삭제할 노드의 ID를 전달
+      onClose();
+    }
+  };
+
   if (!node) {
     return null;
   }
 
-  // 노드 타입에 따라 다른 입력 필드를 렌더링합니다.
+  // 노드 타입에 따라 다른 입력 필드를 렌더링합니다. (V5와 동일)
   const renderForm = () => {
     switch (node.type) {
       case 'variableNode':
@@ -87,39 +94,59 @@ export function EditModal({ node, onSave, onClose }: EditModalProps) {
             />
           </>
         );
+      case 'ifNode':
+        return (
+          <>
+            <label>조건식 (Condition):</label>
+            <input
+              value={data.condition || ''}
+              onChange={(e) => setData({ ...data, condition: e.target.value })}
+              style={inputStyle}
+              placeholder="예: input_1 > 10"
+            />
+          </>
+        );
       default:
         return <p>이 노드는 편집할 수 없습니다.</p>;
     }
   };
 
   return (
-    // 모달 배경 (어두운 반투명)
     <div style={{
       position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
       backgroundColor: 'rgba(0, 0, 0, 0.5)',
       display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000,
     }}>
-      {/* 모달 팝업창 본체 */}
       <div style={{
         background: 'white', padding: '20px', borderRadius: '8px', width: '300px',
         boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
       }}>
         <h3 style={{ marginTop: 0 }}>노드 수정</h3>
-        {/* 동적 폼 렌더링 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
           {renderForm()}
         </div>
-        {/* 버튼 영역 */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
-          <button onClick={onClose} style={{ marginRight: '10px', padding: '8px 16px', cursor: 'pointer' }}>취소</button>
-          <button onClick={handleSave} style={{ padding: '8px 16px', cursor: 'pointer', background: '#007AFF', color: 'white', border: 'none', borderRadius: '4px' }}>저장</button>
+        
+        {/* (수정) 버튼 영역: '삭제' 버튼 추가 */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
+          {/* '삭제' 버튼 */}
+          <button 
+            onClick={handleDelete} 
+            style={{ padding: '8px 16px', cursor: 'pointer', background: '#dc3545', color: 'white', border: 'none', borderRadius: '4px' }}
+          >
+            삭제
+          </button>
+          {/* '취소' 및 '저장' 버튼 */}
+          <div>
+            <button onClick={onClose} style={{ marginRight: '10px', padding: '8px 16px', cursor: 'pointer' }}>취소</button>
+            <button onClick={handleSave} style={{ padding: '8px 16px', cursor: 'pointer', background: '#007AFF', color: 'white', border: 'none', borderRadius: '4px' }}>저장</button>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-// 공통 스타일
+// 공통 스타일 (변경 없음)
 const labelStyle: React.CSSProperties = {
   marginTop: '10px',
   display: 'block',
@@ -136,4 +163,3 @@ const inputStyle: React.CSSProperties = {
   fontSize: '14px',
   fontFamily: 'monospace',
 };
-
