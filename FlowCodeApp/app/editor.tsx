@@ -28,16 +28,15 @@ interface FlowEdge {
 }
 
 // ⚠️ 중요: IP 주소를 확인하세요!
-const WEB_APP_URL = 'http://192.168.1.5:5173'; // 예시 IP
+const WEB_APP_URL = 'http://10.20.35.99:5173'; // 예시 IP
 
 // --- 핵심 로직: V6 컴파일러 ---
-// (V5.6의 compileFlow, generatePythonCode, 헬퍼 함수들은 변경 없이 그대로 사용됩니다.)
 
 /**
  * (V5.6) 'codeFlow' 엣지만을 따라가며 실행 순서를 정렬합니다.
  */
 const compileFlow = (nodes: FlowNode[], edges: FlowEdge[]): FlowNode[] => {
-  console.log("[LOG]   ➡️ compileFlow (V5.6): 컴파일 시작...");
+  console.log("[LOG]   ➡️ compileFlow (V6): 컴파일 시작...");
   if (nodes.length === 0) return [];
   const nodeMap = new Map(nodes.map(node => [node.id, node]));
   const codeEdges = edges.filter(edge => edge.data?.flowType === 'codeFlow');
@@ -52,7 +51,7 @@ const compileFlow = (nodes: FlowNode[], edges: FlowEdge[]): FlowNode[] => {
     if (!nextEdge) break;
     currentNode = nodeMap.get(nextEdge.target);
   }
-  console.log(`[LOG]   ➡️ compileFlow (V5.6): 노드 정렬 완료 (${sortedNodes.length}개).`);
+  console.log(`[LOG]   ➡️ compileFlow (V6): 노드 정렬 완료 (${sortedNodes.length}개).`);
   return sortedNodes;
 };
 
@@ -60,7 +59,7 @@ const compileFlow = (nodes: FlowNode[], edges: FlowEdge[]): FlowNode[] => {
  * (V5.6) Python 코드 생성기 (Two-Pass + 재귀 로직)
  */
 const generatePythonCode = (nodes: FlowNode[], allEdges: FlowEdge[]): string => {
-  console.log("[LOG]   ➡️ generatePythonCode (V5.6): Python 코드 생성 시작...");
+  console.log("[LOG]   ➡️ generatePythonCode (V6): Python 코드 생성 시작...");
   
   const sortedNodes = compileFlow(nodes, allEdges); 
   if (sortedNodes.length === 0) {
@@ -125,7 +124,7 @@ const generatePythonCode = (nodes: FlowNode[], allEdges: FlowEdge[]): string => 
       }
     }
   } catch (error) {
-    console.error("[LOG]   ➡️ generatePythonCode (V5.6): 1st Pass 오류", error);
+    console.error("[LOG]   ➡️ generatePythonCode (V6): 1st Pass 오류", error);
     return `# 데이터 맵 생성 중 오류가 발생했습니다:\n# ${error.message}`;
   }
   
@@ -195,7 +194,7 @@ const generatePythonCode = (nodes: FlowNode[], allEdges: FlowEdge[]): string => 
     }
     return buildCodeRecursive(startNode, 0).trim();
   } catch (error) {
-    console.error("[LOG]   ➡️ generatePythonCode (V5.6): 2nd Pass 오류", error);
+    console.error("[LOG]   ➡️ generatePythonCode (V6): 2nd Pass 오류", error);
     return `# 코드 생성 중 오류가 발생했습니다:\n# ${error.message}`;
   }
 };
@@ -267,15 +266,7 @@ export default function EditorScreen() {
         
         // 3-2. (V6) 'printNode'일 경우, "부분" 코드를 생성하여 실행 결과를 미리 보냅니다.
         if (step.type === 'printNode') {
-          // 'print' 노드까지의 코드만 잘라서 컴파일합니다.
-          const partialSteps = executionSteps.slice(0, index + 1);
-          const partialCode = generatePythonCode(nodes, edges)
-                              .split('\n')
-                              .slice(0, partialSteps.length -1) // 'input' 제외
-                              .join('\n'); 
-          
-          // (참고) 이 방식은 비효율적입니다.
-          // 더 좋은 방식은 'print(result)'의 'result' 값을 네이티브가 직접 찾는 것입니다.
+          // (참고) 이 방식은 비효율적입니다. V6.1에서는 이 부분을 개선해야 합니다.
           // 여기서는 'APPEND_OUTPUT' 메시지를 생성하는 것으로 단순화합니다.
           // (V6.1) 더 단순한 방식: 'print' 노드 라벨을 그냥 보냅니다.
           webviewRef.current?.postMessage(JSON.stringify({

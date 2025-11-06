@@ -1,9 +1,9 @@
 /**
  * @file App.tsx
- * @description (V6 - 'IDE 모델' 리팩토링)
- * 1. '실시간 미리보기' (`REQUEST_PREVIEW`) 로직을 완전히 제거합니다.
- * 2. '실행(Run)' (`RUN_CODE`)은 Skulpt로 즉시 실행하고, 결과를 '출력' 탭에 표시합니다.
- * 3. '디버그(Debug)' (`START_DEBUG`) 기능을 새로 추가하여, 1초마다 노드를 하이라이트합니다.
+ * @description (V6.2 - '경쟁 상태' 최종 수정)
+ * 'handleRunCode'와 'handleDebugCode' 함수 내부의 'if (window.ReactNativeWebView)' 검사를
+ * 'if (isSkulptReady && window.ReactNativeWebView)'로 변경하여,
+ * Skulpt와 WebView가 모두 준비되었을 때만 메시지를 전송하도록 보장합니다.
  */
 import React, { useState, useCallback, useEffect } from 'react';
 import ReactFlow, {
@@ -18,7 +18,7 @@ import ReactFlow, {
 import type { Node, Edge, Connection, NodeMouseEvent, EdgeMouseEvent } from 'reactflow';
 import 'reactflow/dist/style.css';
 
-// --- 커스텀 컴포넌트 import ---
+// --- 커스텀 컴포넌트 import (변경 없음) ---
 import { BottomPanel } from './components/BottomPanel';
 import { VariableNode } from './components/VariableNode';
 import { PrintNode } from './components/PrintNode';
@@ -26,7 +26,6 @@ import { OperationNode } from './components/OperationNode';
 import { InputNode } from './components/InputNode';
 import { EditModal } from './components/EditModal';
 import { IfNode } from './components/IfNode'; 
-import { useSkulpt } from './context/SkulptContext'; // V6 Skulpt 로딩 훅
 
 // --- 초기 데이터 및 설정 (변경 없음) ---
 const initialNodes: Node[] = [];
@@ -47,7 +46,7 @@ const executePythonCode = (code: string): Promise<string> => {
     let output = '';
     
     if (typeof Sk === 'undefined') {
-        reject("Skulpt 라이브러리(Sk)가 정의되지 않았습니다!");
+        reject("Skulpt 라이브러리(Sk)가 정의되지 않았습니다! (index.html 확인)");
         return;
     }
     
@@ -77,13 +76,13 @@ const executePythonCode = (code: string): Promise<string> => {
 function FlowEditor() {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
-  // (V6 수정) 'previewOutput' -> 'consoleOutput'로 이름 변경
   const [consoleOutput, setConsoleOutput] = useState<string>('');
   const [editingNode, setEditingNode] = useState<Node | null>(null);
-  // (V6 추가) 디버그(시뮬레이션) 실행 중인지 여부를 저장하는 상태
   const [isDebugging, setIsDebugging] = useState<boolean>(false);
+  
+  const [isSkulptReady, setIsSkulptReady] = useState<boolean>(false);
+  const [skulptError, setSkulptError] = useState<string | null>(null);
 
-  const { isSkulptReady, error: skulptError } = useSkulpt();
   const { screenToFlowPosition, getNode } = useReactFlow();
 
   // --- 함수 정의 (변경 없음) ---
@@ -122,31 +121,39 @@ function FlowEditor() {
   }, [screenToFlowPosition, setNodes]);
   
   /**
-   * (V6 수정) "▶️ 실행 (Run)" 버튼 핸들러
+   * (V6.2 수정) "▶️ 실행 (Run)" 버튼 핸들러
+   * - 'isSkulptReady'를 확인하여, Skulpt와 WebView가 모두 준비되었는지 보장합니다.
    */
   const handleRunCode = () => {
-    if (isDebugging) return; // 디버그 중에는 실행 방지
-    if (window.ReactNativeWebView) {
-      setConsoleOutput('컴파일 및 실행 중...'); // 즉시 피드백
+    if (isDebugging) return; 
+    
+    // (V6.2 수정) 'isSkulptReady'가 true라면, 'window.ReactNativeWebView'도 존재함이 보장됩니다.
+    if (isSkulptReady && window.ReactNativeWebView) {
+      setConsoleOutput('컴파일 및 실행 중...'); 
       window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'RUN_CODE', payload: { nodes, edges } }));
+    } else {
+      alert("오류: 실행 환경이 아직 준비되지 않았습니다.");
     }
   };
 
   /**
-   * (V6 추가) "🐞 디버그 (Debug)" 버튼 핸들러
+   * (V6.2 수정) "🐞 디버그 (Debug)" 버튼 핸들러
+   * - 'isSkulptReady'를 확인하여, Skulpt와 WebView가 모두 준비되었는지 보장합니다.
    */
   const handleDebugCode = () => {
-    if (isDebugging) return; // 중복 실행 방지
-    if (window.ReactNativeWebView) {
+    if (isDebugging) return; 
+    
+    // (V6.2 수정) 'isSkulptReady'가 true라면, 'window.ReactNativeWebView'도 존재함이 보장됩니다.
+    if (isSkulptReady && window.ReactNativeWebView) {
       setIsDebugging(true);
-      setConsoleOutput('디버그 모드 시작...\n'); // 콘솔 초기화
-      // 모든 노드 하이라이트 초기화
+      setConsoleOutput('디버그 모드 시작...\n'); 
       setNodes((nds) => nds.map(node => ({ ...node, style: undefined })));
-      // 네이티브로 디버그 시작 요청
       window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'START_DEBUG', payload: { nodes, edges } }));
+    } else {
+      alert("오류: 실행 환경이 아직 준비되지 않았습니다.");
     }
   };
-
+  
   const onNodeContextMenu = useCallback((event: React.MouseEvent, node: Node) => {
     event.preventDefault(); 
     if (node.type === 'input') { alert("'시작' 노드는 수정할 수 없습니다."); return; }
@@ -163,41 +170,55 @@ function FlowEditor() {
     setEditingNode(null);
   };
 
-  // --- useEffect (V6 수정) ---
+  // --- useEffect (V6.1과 동일) ---
 
   /**
-   * (V6 제거)
-   * 실시간 미리보기 (`REQUEST_PREVIEW`)를 위한 useEffect가 완전히 제거되었습니다.
-   */
-
-  /**
-   * (V6 수정) Native로부터 메시지 수신 useEffect
-   * - 'EXECUTE_PREVIEW_CODE'를 제거합니다.
-   * - 'EXECUTE_CODE'는 'alert' 대신 'setConsoleOutput'을 사용합니다.
-   * - 'HIGHLIGHT_NODE', 'APPEND_OUTPUT', 'DEBUG_COMPLETE'를 새로 처리합니다.
+   * (V6.1) Skulpt 로딩 상태를 감지하는 useEffect
    */
   useEffect(() => {
-    if (!isSkulptReady) return;
+    if (typeof Sk !== 'undefined' && Sk.builtinFiles) {
+      setIsSkulptReady(true); return;
+    }
+    let attempts = 0;
+    const intervalId = setInterval(() => {
+      attempts++;
+      if (typeof Sk !== 'undefined' && Sk.builtinFiles) {
+        console.log("[LOG] 🕸️ Web: Skulpt 로드 완료!");
+        clearInterval(intervalId);
+        setIsSkulptReady(true);
+      } else if (attempts > 50) { // 5초 후 타임아웃
+        console.error("[LOG] 🕸️ Web: Skulpt 로드 타임아웃!");
+        clearInterval(intervalId);
+        setSkulptError("오류: Skulpt 라이브러리 로드 실패. (타임아웃)");
+      }
+    }, 100);
+    return () => clearInterval(intervalId);
+  }, []); 
+
+  /**
+   * (V6.1) Native로부터 메시지 수신 useEffect
+   */
+  useEffect(() => {
+    if (!isSkulptReady) return; 
     
     console.log("[LOG] 🕸️ Web: Skulpt 준비 완료, 네이티브 메시지 리스너 등록.");
 
     const handleNativeMessage = async (event: MessageEvent) => {
+      console.log("[LOG] 🕸️ Web: 네이티브로부터 메시지 수신 시도.");
       if (typeof event.data !== 'string' || !event.data) return;
       let data;
       try { data = JSON.parse(event.data); } catch (e) { return; }
+      console.log(`[LOG] 🕸️ Web: 메시지 수신 완료 (타입: ${data.type})`);
 
       switch (data.type) {
-        // "▶️ 실행"의 최종 결과 수신
         case 'EXECUTE_CODE':
           try {
             const result = await executePythonCode(data.payload.code);
-            setConsoleOutput(result); // (수정) alert 대신 콘솔 패널에 출력
+            setConsoleOutput(result); 
           } catch (error) {
-            setConsoleOutput(`오류: ${String(error)}`); // 오류도 콘솔 패널에 출력
+            setConsoleOutput(`오류: ${String(error)}`); 
           }
           break;
-        
-        // "🐞 디버그"의 하이라이트 명령 수신
         case 'HIGHLIGHT_NODE':
           setNodes((nds) =>
             nds.map((node) => ({
@@ -208,16 +229,11 @@ function FlowEditor() {
             }))
           );
           break;
-        
-        // "🐞 디버그"의 'print'문 결과 수신
         case 'APPEND_OUTPUT':
           setConsoleOutput(prev => prev + data.payload.line + '\n');
           break;
-        
-        // "🐞 디버그" 종료 신호 수신
         case 'DEBUG_COMPLETE':
-          setIsDebugging(false); // 버튼 활성화
-          // 모든 하이라이트 제거
+          setIsDebugging(false); 
           setNodes((nds) => nds.map(node => ({ ...node, style: undefined })));
           break;
       }
@@ -225,14 +241,27 @@ function FlowEditor() {
     
     window.addEventListener('message', handleNativeMessage as EventListener);
     return () => window.removeEventListener('message', handleNativeMessage as EventListener);
-  }, [isSkulptReady, setNodes]); // 의존성 단순화
+  }, [isSkulptReady, setNodes]); 
 
-  // --- 렌더링 (V6) ---
+  // --- 렌더링 (V6.1과 동일) ---
+  
   if (skulptError) {
-    return <div style={{ padding: 20, color: 'red' }}><h1>치명적 오류</h1><p>{skulptError}</p></div>;
+    return (
+      <div style={{ padding: 20, fontFamily: 'sans-serif', textAlign: 'center', color: 'red' }}>
+        <h1>치명적 오류</h1>
+        <p>{skulptError}</p>
+        <p>인터넷 연결을 확인하고 앱을 다시 시작해주세요.</p>
+      </div>
+    );
   }
+  
   if (!isSkulptReady) {
-    return <div style={{ padding: 20 }}><h1>Skulpt 라이브러리 로딩 중...</h1></div>;
+    return (
+      <div style={{ padding: 20, fontFamily: 'sans-serif', textAlign: 'center' }}>
+        <h1>FlowCode 로딩 중...</h1>
+        <p>Python 실행기를 준비하고 있습니다.</p>
+      </div>
+    );
   }
 
   return (
@@ -248,7 +277,6 @@ function FlowEditor() {
           onNodeContextMenu={onNodeContextMenu}
           onEdgeClick={onEdgeClick} 
           fitView
-          // (V6) 디버그 중에는 캔버스 조작을 막습니다.
           nodesDraggable={!isDebugging}
           nodesConnectable={!isDebugging}
           elementsSelectable={!isDebugging}
@@ -258,7 +286,6 @@ function FlowEditor() {
         </ReactFlow>
       </div>
       
-      {/* (V6) 새 BottomPanel에 새 prop들 전달 */}
       <BottomPanel 
         onAddNode={addNode}
         onRunCode={handleRunCode}
