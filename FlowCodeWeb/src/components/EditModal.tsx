@@ -2,6 +2,7 @@
  * @file EditModal.tsx
  * @description (V5.1) 'ifNode' 폼을 포함하며,
  * (추가) 'onDelete' prop을 받아 '노드 삭제' 버튼을 렌더링합니다.
+ * [수정] 'repeatNode' 폼을 추가합니다.
  */
 import React, { useState, useEffect } from 'react';
 import type { Node } from 'reactflow';
@@ -106,6 +107,21 @@ export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
             />
           </>
         );
+      
+      // [추가] 'RepeatNode'를 위한 폼
+      case 'repeatNode':
+        return (
+          <>
+            <label>반복 횟수 (Iterations):</label>
+            <input
+              value={data.iterations || ''}
+              onChange={(e) => setData({ ...data, iterations: e.target.value })}
+              style={inputStyle}
+              placeholder="예: 10 또는 input_1"
+            />
+          </>
+        );
+        
       default:
         return <p>이 노드는 편집할 수 없습니다.</p>;
     }

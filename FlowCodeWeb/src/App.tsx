@@ -34,6 +34,7 @@ import { OperationNode } from './components/OperationNode';
 import { InputNode } from './components/InputNode';
 import { EditModal } from './components/EditModal';
 import { IfNode } from './components/IfNode'; 
+import { RepeatNode } from './components/RepeatNode';
 
 // [추가] 로컬 컴파일러 import
 import { generateJavaScriptCode } from './compiler';
@@ -50,6 +51,7 @@ const nodeTypes = {
   printNode: PrintNode,
   operationNode: OperationNode, 
   ifNode: IfNode,
+  repeatNode: RepeatNode,
 };
 
 // --- JS 실행기 (V11.9.4와 동일) ---
