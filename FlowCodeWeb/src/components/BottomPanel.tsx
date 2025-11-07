@@ -1,21 +1,22 @@
 /**
  * @file BottomPanel.tsx
- * @description (V6) 화면 하단의 탭 메뉴 전체를 관리하는 컨테이너 컴포넌트입니다.
- * '실행'과 '디버그' 버튼이 분리되었고, '예상 출력'이 '출력 (콘솔)'로 변경되었습니다.
+ * @description (V11) 화면 하단의 탭 메뉴 전체를 관리합니다.
+ * 1. '출력 (콘솔)' 탭을 복구합니다.
+ * 2. '▶️ 실행 (Run)' 버튼을 추가합니다.
+ * 3. '💾 저장' 버튼을 새로 추가합니다.
  */
 import React, { useState } from 'react';
 import { NodeList } from './NodeList';
-// import { OutputPanel } from './OutputPanel'; // OutputPanel을 이 파일에 통합
 
 // --- Props 정의 ---
 interface BottomPanelProps {
-  consoleOutput: string; // (이름 변경) previewOutput -> consoleOutput
-  onRunCode: () => void;
-  onDebugCode: () => void; // (추가) 디버그 버튼 클릭 핸들러
+  consoleOutput: string; // 실행 결과를 표시할 변수
+  onRunCode: () => void;     // (V11) '실행' 버튼 클릭 핸들러
+  onSaveCode: () => void;    // (V11) '저장' 버튼 클릭 핸들러
   onAddNode: (nodeType: string, data: object) => void;
 }
 
-export function BottomPanel({ consoleOutput, onRunCode, onDebugCode, onAddNode }: BottomPanelProps) {
+export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }: BottomPanelProps) {
   const [activeTab, setActiveTab] = useState('nodes');
 
   const tabButtonStyle = (tabName: string) => ({
@@ -58,23 +59,23 @@ export function BottomPanel({ consoleOutput, onRunCode, onDebugCode, onAddNode }
               minHeight: '50px', 
               maxHeight: '100px', 
               overflowY: 'auto',
-              color: consoleOutput.startsWith('오류:') ? 'red' : 'black', // 오류는 빨간색으로 표시
+              color: consoleOutput.startsWith('//') ? 'red' : 'black', // 컴파일 오류는 빨간색으로
             }}>
-              {consoleOutput || '...'}
+              {consoleOutput || '// "실행" 버튼을 눌러주세요.'}
             </pre>
-            {/* (V6) 실행/디버그 버튼을 '출력' 탭으로 이동 */}
+            {/* (V11) '실행' / '저장' 버튼 */}
             <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
               <button 
                 onClick={onRunCode} 
-                style={{ flex: 1, padding: '10px', fontSize: '16px', background: '#28a745', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}
+                style={{ flex: 2, padding: '10px', fontSize: '16px', background: '#28a745', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}
               >
                 ▶️ 실행 (Run)
               </button>
               <button 
-                onClick={onDebugCode} 
-                style={{ flex: 1, padding: '10px', fontSize: '16px', background: '#007AFF', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}
+                onClick={onSaveCode} 
+                style={{ flex: 1, padding: '10px', fontSize: '16px', background: '#6c757d', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}
               >
-                🐞 디버그 (Debug)
+                💾 저장
               </button>
             </div>
           </div>
