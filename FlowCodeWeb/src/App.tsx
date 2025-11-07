@@ -1,17 +1,16 @@
 /**
  * @file App.tsx
- * @description (V12.0 - 'Pull' 실행 로직)
+ * @description (V15.0 - 로컬 컴파일)
  *
  * 변경 요약:
- * 1. [NEW] 'Pull' (요청/응답) 기반의 새 실행 로직을 도입합니다.
- * 2. [MOD] 'handleRunCode' (실행 버튼)는 더 이상 'RUN_CODE'를 보내지 않고,
- * 'REQUEST_COMPILATION' (컴파일 요청) 메시지를 네이티브로 보냅니다.
- * 3. [NEW] 'handleNativeMessage'에 'COMPILATION_READY' (준비 완료) 핸들러 추가:
- * - 네이티브가 이 신호를 보내면, 'FETCH_EXECUTE_CODE' (코드 인출) 메시지를
- * 다시 네이티브로 보냅니다.
- * 4. [RETAIN] 'EXECUTE_CODE' 핸들러는 V11.9.4와 동일하게 유지되며,
- * 최종적으로 코드를 받아 실행합니다.
- * 5. (V11.9.4)의 나머지 로직(미리보기, 핸드셰이크 등)은 동일하게 유지됩니다.
+ * 1. [NEW] 'src/compiler.ts'에서 'generateJavaScriptCode'를 import합니다.
+ * 2. [REMOVED] V12.0의 'Pull' 방식 통신 로직을 모두 제거합니다.
+ * 3. [MOD] 'handleRunCode' (실행 버튼)가 'generateJavaScriptCode'와 'executeJavaScriptCode'를
+ * 웹에서 직접(로컬로) 호출하여 실행합니다.
+ * 4. [MOD] 'requestCodePreview' (미리보기)가 'generateJavaScriptCode'를
+ * 로컬로 호출하여 콘솔에 즉시 반영합니다.
+ * 5. [MOD] 'handleNativeMessage' 리스너에서 'NATIVE_IS_READY'를 제외한
+ * 모든 실행/컴파일 관련 case를 제거합니다.
  */
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
@@ -36,6 +35,9 @@ import { InputNode } from './components/InputNode';
 import { EditModal } from './components/EditModal';
 import { IfNode } from './components/IfNode'; 
 
+// [추가] 로컬 컴파일러 import
+import { generateJavaScriptCode } from './compiler';
+
 // --- 초기 데이터 및 설정 (변경 없음) ---
 const initialFlow = JSON.parse(localStorage.getItem('flowcode_save') || 'null');
 const initialNodes: Node[] = initialFlow?.nodes || [];
@@ -55,17 +57,18 @@ const executeJavaScriptCode = (code: string): Promise<string> => {
   return new Promise((resolve, reject) => {
     try {
       const __output: any[] = [];
-      console.log("[LOG] 🕸️ Web (V12.0): JS 실행 시도...", code);
+      // [수정] 로그 메시지 버전 업데이트
+      console.log("[LOG] 🕸️ Web (V15.0): JS 실행 시도...", code);
 
       const func = new Function('__output', code);
       func(__output); // 실제 실행
       
-      console.log("[LOG] 🕸️ Web (V12.0): JS 실행 성공. 결과:", __output); 
+      console.log("[LOG] 🕸️ Web (V15.0): JS 실행 성공. 결과:", __output); 
       const resultString = __output.map(String).join('\n');
       resolve(resultString.trim() || '(출력 없음)');
 
-    } catch (err) { 
-      console.error("[LOG] 🕸️ Web (V12.0): JS 실행(Runtime) 오류!", err);
+    } catch (err: any) { // [수정] err 타입을 any로 변경
+      console.error("[LOG] 🕸️ Web (V15.0): JS 실행(Runtime) 오류!", err);
       reject(err.toString());
     }
   });
@@ -155,52 +158,70 @@ function FlowEditor() {
     [screenToFlowPosition, setNodes]
   );
 
-  // --- 통신 로직 (V12.0 수정) ---
+  // --- 통신 로직 (V15.0 수정) ---
 
-  // 'window.ReactNativeWebView'가 없는 환경(예: 웹 브라우저) 방어 코드
+  // 'window.ReactNativeWebView'가 없는 환경(예: 웹 브라우저) 방어 코드 (유지)
   const getWebView = () => {
     const webView = (window as any).ReactNativeWebView;
     if (!webView) {
-      console.warn("[LOG] 🕸️ Web: ReactNativeWebView가 없습니다.");
+      console.warn("[LOG] 🕸️ Web (V15.0): ReactNativeWebView가 없습니다.");
     }
     return webView;
   };
 
-  // '미리보기' 요청 (V11.9.4와 동일)
+  // [MODIFIED V15.0] '미리보기' 요청 (로컬 컴파일)
   const requestCodePreview = useCallback(() => {
-    const webView = getWebView();
-    if (!webView) {
-      if (nodes.length === 0) setConsoleContent('// 노드를 추가해주세요.');
-      return;
-    }
-    
+    // [제거] V12.0의 네이티브 통신 로직
+    // const webView = getWebView();
+    // ... postMessage ...
+
     if (nodes.length === 0) {
       setConsoleContent('// 노드를 추가해주세요.');
-    }
-    try {
-      console.log("[LOG] 🕸️ Web (V12.0): 4. 'REQUEST_CODE_PREVIEW' 전송 시도.");
-      webView.postMessage(
-        JSON.stringify({ type: 'REQUEST_CODE_PREVIEW', payload: { nodes, edges } })
-      );
-    } catch (err) {
-      console.warn('[LOG] 🕸️ Web: 코드 미리보기 요청 실패', err);
-    }
-  }, [nodes, edges]); 
-
-  // [MODIFIED V12.0] '실행' 버튼 핸들러
-  const handleRunCode = () => {
-    setConsoleContent('컴파일 요청 중...');
-    const webView = getWebView();
-    if (!webView) {
-      setConsoleContent("🚨 '실행' 오류: 네이티브 앱 환경이 아닙니다.");
       return;
     }
 
-    // 1. V11.9.4의 'RUN_CODE' 대신 'REQUEST_COMPILATION' (컴파일 요청)을 보냅니다.
-    console.log("[LOG] 🕸️ Web (V12.0): 1. 'REQUEST_COMPILATION' 전송 시도.");
-    webView.postMessage(
-      JSON.stringify({ type: 'REQUEST_COMPILATION', payload: { nodes, edges } })
-    );
+    try {
+      console.log("[LOG] 🕸️ Web (V15.0): 'REQUEST_CODE_PREVIEW' (로컬) 실행.");
+      // [추가] 로컬 컴파일러를 직접 호출
+      const jsCode = generateJavaScriptCode(nodes, edges);
+      setConsoleContent(jsCode); // [추가] 결과를 즉시 콘솔에 반영
+
+    } catch (err: any) {
+      console.warn('[LOG] 🕸️ Web (V15.0): 코드 미리보기 (로컬) 실패', err);
+      setConsoleContent(`// 미리보기 생성 중 오류:\n// ${err.message}`);
+    }
+  }, [nodes, edges]); // [수정] 의존성 배열에서 'getWebView' 제거
+
+  // [MODIFIED V15.0] '실행' 버튼 핸들러 (로컬 컴파일 및 실행)
+  const handleRunCode = async () => { // [수정] async 추가
+    setConsoleContent('컴파일 중...');
+    
+    // [제거] V12.0의 네이티브 통신 로직
+    // const webView = getWebView(); ... postMessage ...
+
+    try {
+      // [추가] 1. 로컬에서 직접 컴파일
+      const jsCode = generateJavaScriptCode(nodes, edges);
+      console.log("[LOG] 🕸️ Web (V15.0): 로컬 컴파일 완료.");
+
+      // [추가] 2. 컴파일 오류 감지 (네이티브 로직을 그대로 가져옴)
+      if (jsCode.trim().startsWith('//')) {
+        setConsoleContent(`🚨 컴파일 오류:\n${jsCode}`);
+        return;
+      }
+
+      // [추가] 3. 로컬에서 직접 실행
+      setConsoleContent('실행 중...');
+      const result = await executeJavaScriptCode(jsCode);
+      setConsoleContent(`✅ 실행 결과:\n${result}`);
+      console.log("[LOG] 🕸️ Web (V15.0): 로컬 실행 성공.");
+
+    } catch (error: any) { // [수정] 'error' 타입 'any'로
+      // [추가] 4. 컴파일 또는 실행(Runtime) 오류 처리
+      const errorMessage = String(error.message || error);
+      setConsoleContent(`🚨 실행 오류:\n${errorMessage}`);
+      console.error("[LOG] 🕸️ Web (V15.0): 로컬 실행 중 오류!", error);
+    }
   };
 
   // (V11.9.4와 동일 - 생략)
@@ -242,68 +263,52 @@ function FlowEditor() {
     setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId));
   }; 
 
-  // [MODIFIED V12.0] 네이티브 메시지 리스너
+  // [MODIFIED V15.0] 네이티브 메시지 리스너 (단순화)
   useEffect(() => {
-    console.log("[LOG] 🕸️ Web (V12.0): 네이티브 메시지 리스너 등록.");
+    // [수정] 로그 메시지 버전 업데이트
+    console.log("[LOG] 🕸️ Web (V15.0): 네이티브 메시지 리스너 등록.");
 
     const handleNativeMessage = async (event: MessageEvent) => {
-      console.log("[LOG] 🕸️ Web (V12.0): 2. 네이티브로부터 메시지 수신! (Raw):", event.data);
+      // [수정] 로그 메시지 버전 업데이트
+      console.log("[LOG] 🕸️ Web (V15.0): 네이티브로부터 메시지 수신! (Raw):", event.data);
       if (typeof event.data !== 'string' || !event.data) return;
       let data;
       try { data = JSON.parse(event.data); } catch { return; }
 
       switch (data.type) {
-        // --- 핸드셰이크 및 미리보기 (V11.9.4와 동일) ---
+        // [유지] 핸드셰이크 로직
         case 'NATIVE_IS_READY':
-          console.log("[LOG] 🕸️ Web (V12.0): 3. 'NATIVE_IS_READY' 수신. 첫 미리보기 요청.");
+          console.log("[LOG] 🕸️ Web (V15.0): 'NATIVE_IS_READY' 수신. 첫 (로컬) 미리보기 요청.");
+          // 'requestCodePreview'가 이제 로컬 함수이므로,
+          // 네이티브가 준비되면 바로 로컬 컴파일을 실행하여 미리보기를 채웁니다.
           requestCodePreview();
           break;
+
+        // [제거] V12.0의 모든 실행/컴파일/미리보기 결과 case 삭제
+        /*
         case 'CODE_PREVIEW_RESULT':
-          console.log("[LOG] 🕸️ Web (V12.0): 6. 'CODE_PREVIEW_RESULT' 수신. 콘솔 업데이트.");
-          setConsoleContent(data.payload.code);
+          // ... (제거됨)
           break;
-        
-        // --- 새 'Pull' 실행 로직 (V12.0) ---
-
-        // [NEW V12.0] 3. 네이티브가 컴파일을 완료했다고 알림
         case 'COMPILATION_READY':
-          console.log("[LOG] 🕸️ Web (V12.0): 3. 'COMPILATION_READY' 수신. 코드 인출 요청.");
-          setConsoleContent('컴파일 완료. 코드 인출 중...');
-          // 4. 웹이 실제 코드를 네이티브에게 요청 (Pull)
-          getWebView()?.postMessage(JSON.stringify({ type: 'FETCH_EXECUTE_CODE' }));
+          // ... (제거됨)
           break;
-          
-        // [RETAINED V12.0] 6. 네이티브가 최종 코드를 보내줌
         case 'EXECUTE_CODE':
-          console.log("[LOG] 🕸️ Web (V12.0): 6. 'EXECUTE_CODE' 수신. JS 실행.");
-          try {
-            const result = await executeJavaScriptCode(data.payload.code);
-            setConsoleContent(`✅ 실행 결과:\n${result}`);
-            console.log("[LOG] 🕸️ Web (V12.0): JS 실행 성공. 콘솔 업데이트.");
-          } catch (error) {
-            setConsoleContent(`🚨 실행 오류: ${String(error)}`);
-            console.error("[LOG] 🕸️ Web (V12.0): JS 실행(Runtime) 오류!", error);
-          }
+          // ... (제거됨)
           break;
-
-        // [RETAINED V12.0] (컴파일) 오류 수신
         case 'RUN_ERROR':
-          console.log("[LOG] 🕸️ Web (V12.0): 'RUN_ERROR' 수신. (컴파일 오류 등)");
-          try {
-            const message = data.message ?? data.payload?.message ?? '알 수 없는 오류';
-            setConsoleContent(`🚨 실행 오류:\n${String(message)}`);
-          } catch (err) {
-            console.warn('[LOG] Web: RUN_ERROR 처리 중 오류:', err);
-          }
+          // ... (제거됨)
           break;
+        */
       }
     };
 
     window.addEventListener('message', handleNativeMessage as EventListener);
     return () => window.removeEventListener('message', handleNativeMessage as EventListener);
-  }, [setNodes, requestCodePreview]); // 의존성 유지
+  }, [setNodes, requestCodePreview]); // [수정] 의존성 배열 유지 (requestCodePreview가 useCallback임)
 
   // 노드/엣지 변경 시 코드 미리보기 자동 업데이트 (V11.9.4와 동일)
+  // [참고] 이 로직은 이제 'requestCodePreview'가 로컬 함수가 되었으므로
+  // 네이티브 통신 없이 즉각적인 로컬 컴파일 미리보기를 수행합니다.
   useEffect(() => {
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
@@ -352,7 +357,7 @@ function FlowEditor() {
 
       <BottomPanel
         onAddNode={addNode}
-        onRunCode={handleRunCode}
+        onRunCode={handleRunCode} // [참고] 이 함수는 이제 로컬 실행/컴파일을 수행
         onSaveCode={handleSaveCode}
         consoleOutput={consoleContent}
       />
