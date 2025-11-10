@@ -1,7 +1,8 @@
 /**
  * @file RepeatNode.tsx
- * @description (신규) 'N회 반복' 노드 (For 루프의 단순화 버전)
- * 사용자는 '반복 횟수'만 지정합니다.
+ * @description (V16.0 - 시각적 오버라이드 5/5)
+ * [수정] 'data._visualOverride' prop이 존재하면,
+ * 'data.iterations' 대신 해당 값을 화면에 표시합니다.
  */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
@@ -16,13 +17,13 @@ const codeHandleStyle: React.CSSProperties = {
   ...handleStyle, 
   background: '#555' // 코드 흐름
 };
-const dataHandleStyle: React.CSSProperties = { 
+const dataHandleStyle = { 
   ...handleStyle, 
   background: '#3498db', 
   borderRadius: '50%' // 데이터 흐름
 };
 
-// --- (추가) 라벨을 위한 공통 스타일 ---
+// --- 라벨을 위한 공통 스타일 ---
 const labelStyle: React.CSSProperties = {
   position: 'absolute',
   fontSize: '12px',
@@ -33,9 +34,13 @@ const labelStyle: React.CSSProperties = {
 // (추가) data의 타입을 구체화합니다.
 interface RepeatData {
   iterations: string | number;
+  _visualOverride?: string | null; // [추가] V16.0
 }
 
 export function RepeatNode({ data }: NodeProps<RepeatData>) {
+  // [추가 V16.0] 'data_in_1'에 연결되면 '_visualOverride'가 주입됨
+  const displayText = data._visualOverride || data.iterations || 'N';
+  
   return (
     <div style={{
       background: '#f3e5f5', // 제어문을 위한 보라색 계열
@@ -48,29 +53,48 @@ export function RepeatNode({ data }: NodeProps<RepeatData>) {
     }}>
       {/* --- 입력 핸들 --- */}
       <Handle type="target" position={Position.Left} id="code_in" style={codeHandleStyle} />
-      {/* (추가) 'iterations' 값을 외부(데이터 흐름)에서 받을 수 있습니다. */}
       <Handle type="target" position={Position.Top} id="data_in_1" style={dataHandleStyle} />
       
       {/* --- 노드 본문 --- */}
       <div>
         <strong>반복 (Loop)</strong>
         <p style={{ margin: '5px 0 0', color: '#6a1b9a', fontFamily: 'monospace' }}>
-          {/* (추가) 'input_1'이 연결되면 'N' 대신 표시될 수 있습니다. */}
-          {`${data.iterations || 'N'}`}회 반복
+          {/* [수정 V16.0] 'data.iterations' 대신 'displayText' 사용 */}
+          {`${displayText}`}회 반복
         </p>
       </div>
       
-      {/* --- 출력 핸들 --- */}
+      {/* --- 출력 핸들 (위치 변경됨) --- */}
       
-      {/* (추가) 코드 흐름 (출력 - Body / 반복할 본문) */}
-      <Handle type="source" position={Position.Right} id="code_out_body" style={{ ...codeHandleStyle, top: '50%' }} />
-      <div style={{ ...labelStyle, right: '-40px', top: 'calc(50% - 8px)' }}>
+      {/* (V15.3) 코드 흐름 (출력 - Body / 반복할 본문) -> Bottom */}
+      <Handle 
+        type="source" 
+        position={Position.Bottom} 
+        id="code_out_body" 
+        style={codeHandleStyle} 
+      />
+      <div style={{ 
+        ...labelStyle, 
+        bottom: '-20px', 
+        left: 'calc(50% - 20px)' 
+      }}>
         Body
       </div>
       
-      {/* (추가) 코드 흐름 (출력 - Join / 합류) */}
-      {/* 반복이 모두 끝난 후, 다음 코드로 연결되는 핸들입니다. */}
-      <Handle type="source" position={Position.Bottom} id="code_out_join" style={codeHandleStyle} />
+      {/* (V15.3) 코드 흐름 (출력 - Join / 합류) -> Right */}
+      <Handle 
+        type="source" 
+        position={Position.Right} 
+        id="code_out_join" 
+        style={{ ...codeHandleStyle, top: '50%' }} 
+      />
+      <div style={{
+        ...labelStyle,
+        right: '-40px',
+        top: 'calc(50% - 8px)'
+      }}>
+        Join
+      </div>
       
     </div>
   );

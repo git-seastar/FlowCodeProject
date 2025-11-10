@@ -1,7 +1,8 @@
 /**
  * @file IfNode.tsx
- * @description (V5.6 리팩토링) 네이티브 V5.6 컴파일러가 요구하는
- * 'code_out_join' (합류) 핸들을 추가합니다.
+ * @description (V16.2 - 표현식 오버라이드)
+ * [수정] 'data._visualOverride' prop(예: 'myVar > 10')이 존재하면,
+ * 'data.condition'(예: 'input_1 > 10') 대신 해당 값을 화면에 표시합니다.
  */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
@@ -22,7 +23,7 @@ const dataHandleStyle: React.CSSProperties = {
   borderRadius: '50%' // 데이터 흐름
 };
 
-// --- (추가) 라벨을 위한 공통 스타일 ---
+// --- 라벨을 위한 공통 스타일 ---
 const labelStyle: React.CSSProperties = {
   position: 'absolute',
   fontSize: '12px',
@@ -33,9 +34,13 @@ const labelStyle: React.CSSProperties = {
 // (V5) data의 타입을 구체화합니다.
 interface IfData {
   condition: string;
+  _visualOverride?: string | null; // [추가] V16.2
 }
 
 export function IfNode({ data }: NodeProps<IfData>) {
+  // [추가 V16.2] 'data_in_1' 등에 연결되면 '_visualOverride'가 주입됨
+  const displayText = data._visualOverride ?? (data.condition || '...');
+  
   return (
     <div style={{
       background: '#fcf8e3', // 제어문을 위한 노란색 계열
@@ -54,27 +59,41 @@ export function IfNode({ data }: NodeProps<IfData>) {
       <div>
         <strong>If (조건문)</strong>
         <p style={{ margin: '5px 0 0', color: '#8a6d3b', fontFamily: 'monospace' }}>
-          if {data.condition || '...'}
+          {/* [수정 V16.2] 'data.condition' 대신 'displayText' 사용 */}
+          if {displayText}
         </p>
       </div>
       
-      {/* --- 출력 핸들 --- */}
-      
-      {/* (V5.1) 코드 흐름 (출력 - True) */}
-      <Handle type="source" position={Position.Right} id="code_out_true" style={{ ...codeHandleStyle, top: '30%' }} />
-      <div style={{ ...labelStyle, right: '-40px', top: 'calc(30% - 8px)' }}>
+      {/* --- 출력 핸들 (V15.3 위치) --- */}
+      <Handle 
+        type="source" 
+        position={Position.Bottom} 
+        id="code_out_true" 
+        style={{ ...codeHandleStyle, left: '30%' }} 
+      />
+      <div style={{ ...labelStyle, bottom: '-20px', left: 'calc(30% - 20px)' }}>
         True
       </div>
       
-      {/* (V5.1) 코드 흐름 (출력 - False) */}
-      <Handle type="source" position={Position.Right} id="code_out_false" style={{ ...codeHandleStyle, top: '70%' }} />
-      <div style={{ ...labelStyle, right: '-45px', top: 'calc(70% - 8px)' }}>
+      <Handle 
+        type="source" 
+        position={Position.Bottom} 
+        id="code_out_false" 
+        style={{ ...codeHandleStyle, left: '70%' }} 
+      />
+      <div style={{ ...labelStyle, bottom: '-20px', left: 'calc(70% - 22px)' }}>
         False
       </div>
 
-      {/* (V5.6 리팩토링) 코드 흐름 (출력 - Join / 합류) */}
-      {/* 'If' 블록이 모두 끝난 후, 다음 메인 코드로 연결되는 핸들입니다. */}
-      <Handle type="source" position={Position.Bottom} id="code_out_join" style={codeHandleStyle} />
+      <Handle 
+        type="source" 
+        position={Position.Right} 
+        id="code_out_join" 
+        style={{ ...codeHandleStyle, top: '50%' }}
+      />
+      <div style={{ ...labelStyle, right: '-40px', top: 'calc(50% - 8px)' }}>
+        Join
+      </div>
       
     </div>
   );

@@ -1,8 +1,8 @@
 /**
  * @file EditModal.tsx
- * @description (V5.1) 'ifNode' 폼을 포함하며,
- * (추가) 'onDelete' prop을 받아 '노드 삭제' 버튼을 렌더링합니다.
- * [수정] 'repeatNode' 폼을 추가합니다.
+ * @description (V15.9.1 - 'AssignNode' UI 수정)
+ * [수정] 'AssignNode'의 컴파일러(V15.9)가 'resolveInputs'를 사용하도록
+ * 변경되었으므로, 'EditModal' 폼도 '표현식'을 입력받도록 수정합니다.
  */
 import React, { useState, useEffect } from 'react';
 import type { Node } from 'reactflow';
@@ -11,7 +11,7 @@ interface EditModalProps {
   node: Node | null;
   onSave: (newData: object) => void;
   onClose: () => void;
-  onDelete: (nodeId: string) => void; // (추가) 노드 삭제를 위한 콜백
+  onDelete: (nodeId: string) => void; 
 }
 
 export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
@@ -28,13 +28,9 @@ export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
     onClose();
   };
 
-  /**
-   * (추가) '삭제' 버튼 클릭 시
-   */
   const handleDelete = () => {
     if (node) {
-      // (참고) 여기에서 "정말 삭제하시겠습니까?" 확인 팝업을 띄울 수 있습니다.
-      onDelete(node.id); // 부모에게 삭제할 노드의 ID를 전달
+      onDelete(node.id); 
       onClose();
     }
   };
@@ -43,7 +39,7 @@ export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
     return null;
   }
 
-  // 노드 타입에 따라 다른 입력 필드를 렌더링합니다. (V5와 동일)
+  // 노드 타입에 따라 다른 입력 필드를 렌더링합니다.
   const renderForm = () => {
     switch (node.type) {
       case 'variableNode':
@@ -60,10 +56,32 @@ export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
               value={data.value || ''}
               onChange={(e) => setData({ ...data, value: e.target.value })}
               style={inputStyle}
-              placeholder="예: 10 또는 'Hello'"
+              placeholder="예: 10 (데이터 연결 시 이 값은 무시됨)"
             />
           </>
         );
+
+      // [수정 V15.9.1] 'AssignNode' 폼을 '표현식'을 받도록 변경
+      case 'assignNode':
+        return (
+          <>
+            <label>대상 변수명 (Target Variable):</label>
+            <input
+              value={data.varName || ''}
+              onChange={(e) => setData({ ...data, varName: e.target.value })}
+              style={inputStyle}
+              placeholder="예: myVar (이미 선언된 변수)"
+            />
+            <label style={labelStyle}>할당할 표현식 (Expression):</label>
+            <input
+              value={data.value || ''}
+              onChange={(e) => setData({ ...data, value: e.target.value })}
+              style={inputStyle}
+              placeholder="예: myVar + 1 또는 input_1 (데이터 연결 시 무시됨)"
+            />
+          </>
+        );
+      
       case 'operationNode':
         return (
           <>
@@ -83,18 +101,20 @@ export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
             />
           </>
         );
+      
       case 'printNode':
         return (
           <>
-            <label>출력할 값 (Expression):</label>
+            <label>출력할 값 (Value):</label>
             <input
               value={data.expression || ''}
               onChange={(e) => setData({ ...data, expression: e.target.value })}
               style={inputStyle}
-              placeholder="예: input_1 또는 'Hello'"
+              placeholder="예: 'Hello' 또는 123 (데이터 연결 시 이 값은 무시됨)"
             />
           </>
         );
+      
       case 'ifNode':
         return (
           <>
@@ -108,7 +128,6 @@ export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
           </>
         );
       
-      // [추가] 'RepeatNode'를 위한 폼
       case 'repeatNode':
         return (
           <>
@@ -117,7 +136,7 @@ export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
               value={data.iterations || ''}
               onChange={(e) => setData({ ...data, iterations: e.target.value })}
               style={inputStyle}
-              placeholder="예: 10 또는 input_1"
+              placeholder="예: 10 (데이터 연결 시 이 값은 무시됨)"
             />
           </>
         );
@@ -142,16 +161,13 @@ export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
           {renderForm()}
         </div>
         
-        {/* (수정) 버튼 영역: '삭제' 버튼 추가 */}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
-          {/* '삭제' 버튼 */}
           <button 
             onClick={handleDelete} 
             style={{ padding: '8px 16px', cursor: 'pointer', background: '#dc3545', color: 'white', border: 'none', borderRadius: '4px' }}
           >
             삭제
           </button>
-          {/* '취소' 및 '저장' 버튼 */}
           <div>
             <button onClick={onClose} style={{ marginRight: '10px', padding: '8px 16px', cursor: 'pointer' }}>취소</button>
             <button onClick={handleSave} style={{ padding: '8px 16px', cursor: 'pointer', background: '#007AFF', color: 'white', border: 'none', borderRadius: '4px' }}>저장</button>

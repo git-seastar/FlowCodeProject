@@ -1,6 +1,8 @@
 /**
  * @file PrintNode.tsx
- * @description (V5) '출력' 노드. data.expression을 표시합니다.
+ * @description (V16.0 - 시각적 오버라이드 4/5)
+ * [수정] 'data._visualOverride' prop이 존재하면,
+ * 'data.expression' 대신 해당 값을 화면에 표시합니다.
  */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
@@ -14,23 +16,26 @@ const dataHandleStyle = { ...handleStyle, background: '#3498db', borderRadius: '
 // (V5) data의 타입을 구체화합니다.
 interface PrintData {
   expression: string;
+  _visualOverride?: string | null; // [추가] V16.0
 }
 
 export function PrintNode({ data }: NodeProps<PrintData>) {
+  // [추가 V16.0] 'data_in_1'에 연결되면 '_visualOverride'가 주입됨
+  const displayText = data._visualOverride || data.expression || '...';
+  
   return (
     <div style={{
       background: '#cff4fc', border: '1px solid #9eeaf9', borderRadius: 5,
       padding: '10px 15px', fontSize: '14px', width: '200px',
     }}>
       <Handle type="target" position={Position.Left} id="code_in" style={codeHandleStyle} />
-      {/* (V5) 데이터 입력 핸들. expression의 'input_1'에 값을 전달합니다. */}
       <Handle type="target" position={Position.Top} id="data_in_1" style={dataHandleStyle} />
       
       <div>
         <strong>출력</strong>
-        {/* (V5) label 대신 'print(expression)' 형태로 표시합니다. */}
         <p style={{ margin: '5px 0 0', color: '#055160', fontFamily: 'monospace' }}>
-          print({data.expression || '...'})
+          {/* [수정 V16.0] 'data.expression' 대신 'displayText' 사용 */}
+          print({displayText})
         </p>
       </div>
       
@@ -38,4 +43,3 @@ export function PrintNode({ data }: NodeProps<PrintData>) {
     </div>
   );
 }
-

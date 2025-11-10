@@ -1,7 +1,7 @@
 /**
  * @file NodeList.tsx
- * @description (V15.2 - 카테고리) '노드 추가' 탭에 표시될 UI 컴포넌트입니다.
- * [수정] 사용자의 제안에 따라 노드를 기능별로 그룹화(카테고리)합니다.
+ * @description (V15.6) '노드 추가' 탭
+ * [수정] 'AssignNode' (값 할당) 버튼을 '변수 / 연산' 카테고리에 추가합니다.
  */
 import React from 'react';
 
@@ -10,18 +10,16 @@ interface NodeListProps {
   onAddNode: (nodeType: string, data: object) => void;
 }
 
-// [추가] 카테고리 제목을 위한 스타일
+// [추가] 카테고리 제목을 위한 스타일 (변경 없음)
 const categoryTitleStyle: React.CSSProperties = {
   fontWeight: 'bold',
   fontSize: '14px',
   color: '#333',
-  marginTop: '15px', // 첫 카테고리 외에는 위쪽 여백
+  marginTop: '15px', 
   marginBottom: '5px',
   paddingBottom: '3px',
   borderBottom: '1px solid #ddd',
 };
-
-// [추가] 첫 번째 카테고리 제목을 위한 스타일 (위쪽 여백 없음)
 const firstCategoryTitleStyle: React.CSSProperties = {
   ...categoryTitleStyle,
   marginTop: '5px',
@@ -29,8 +27,7 @@ const firstCategoryTitleStyle: React.CSSProperties = {
 
 
 export function NodeList({ onAddNode }: NodeListProps) {
-  // (V5) 각 버튼이 클릭될 때, V5 컴파일러가 이해할 수 있는 data 객체를 생성합니다.
-  // (이 함수들은 변경 없이 그대로 사용합니다)
+  // (함수 선언부 - 변경 없음)
   const addInputNode = () => {
     onAddNode('input', {});
   };
@@ -50,12 +47,16 @@ export function NodeList({ onAddNode }: NodeListProps) {
     onAddNode('repeatNode', { iterations: '10' });
   };
 
+  // [추가 V15.6] 'AssignNode' (값 할당)를 추가하는 함수
+  const addAssignNode = () => {
+    onAddNode('assignNode', { varName: 'myVar', value: 'myVar + 1' });
+  };
+
+
   return (
     <div style={{ padding: '10px' }}>
       <p style={{ marginTop: 0, color: '#555' }}>추가할 노드를 탭하세요.</p>
       
-      {/* [수정] 카테고리별로 노드를 그룹화합니다. */}
-
       {/* --- 1. 흐름 (Flow) --- */}
       <p style={firstCategoryTitleStyle}>흐름 (Flow)</p>
       <div style={nodeListStyle('gray')} onClick={addInputNode}>
@@ -65,7 +66,11 @@ export function NodeList({ onAddNode }: NodeListProps) {
       {/* --- 2. 변수 / 연산 (Variables & Ops) --- */}
       <p style={categoryTitleStyle}>변수 / 연산 (Variables & Ops)</p>
       <div style={nodeListStyle('green')} onClick={addVariableNode}>
-        변수 선언
+        변수 선언 (let)
+      </div>
+      {/* [추가 V15.6] 값 할당 버튼 */}
+      <div style={nodeListStyle('lightgray')} onClick={addAssignNode}>
+        값 할당 (=)
       </div>
       <div style={nodeListStyle('orange')} onClick={addOperationNode}>
         연산
@@ -90,7 +95,7 @@ export function NodeList({ onAddNode }: NodeListProps) {
   );
 }
 
-// 공통 스타일 헬퍼 (변경 없음)
+// 공통 스타일 헬퍼
 const nodeListStyle = (color: string): React.CSSProperties => {
   const colors = {
     gray: { bg: '#f4f4f4', border: '#ccc' },
@@ -98,8 +103,9 @@ const nodeListStyle = (color: string): React.CSSProperties => {
     orange: { bg: '#fff3cd', border: '#ffe69c' },
     blue: { bg: '#cff4fc', border: '#9eeaf9' },
     yellow: { bg: '#fcf8e3', border: '#faebcc' },
-    // 'RepeatNode'를 위한 보라색 스타일 (변경 없음)
     purple: { bg: '#f3e5f5', border: '#e1bee7' },
+    // [추가 V1S.6] 'AssignNode'를 위한 회색 스타일
+    lightgray: { bg: '#f5f5f5', border: '#e0e0e0' },
   };
   const style = colors[color] || colors.gray;
   return {
