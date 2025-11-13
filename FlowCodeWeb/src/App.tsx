@@ -1,17 +1,15 @@
 /**
  * @file App.tsx
- * @description (V16.2 - 표현식 오버라이드)
- * [수정] 'visualNodes' 'useMemo' 훅을 V16.2로 업그레이드합니다.
- * 'OperationNode'와 'IfNode'의 'data_in' 연결을 감지하여,
- * 'input_1 + 10' 같은 표현식을 'myVar + 10'으로 실시간 치환(Override)하여
- * '_visualOverride' prop으로 주입합니다.
+ * @description (V17.4 - UX 개선)
+ * [수정] 'addNode' 로직 수정: 새 노드가 '우측 하단' (대각선) 방향으로 생성되도록
+ * X축 오프셋을 추가합니다. (피드백 반영)
  */
 
 import React, { 
   useState, 
   useCallback, 
   useEffect, 
-  useRef,
+  useRef, 
   useMemo, 
 } from 'react';
 import ReactFlow, {
@@ -23,10 +21,10 @@ import ReactFlow, {
   ReactFlowProvider,
   useReactFlow,
 } from 'reactflow';
-import type { Node, Edge, Connection, Viewport } from 'reactflow';
+import type { Node, Edge, Connection, Viewport, XYPosition } from 'reactflow';
 import 'reactflow/dist/style.css'; 
 
-// --- 커스텀 컴포넌트 import (V15.6과 동일) ---
+// --- 커스텀 컴포넌트 import (V17.1과 동일) ---
 import { BottomPanel } from './components/BottomPanel';
 import { VariableNode } from './components/VariableNode';
 import { PrintNode } from './components/PrintNode';
@@ -36,11 +34,13 @@ import { EditModal } from './components/EditModal';
 import { IfNode } from './components/IfNode'; 
 import { RepeatNode } from './components/RepeatNode';
 import { AssignNode } from './components/AssignNode';
+import { ArrayPushNode } from './components/ArrayPushNode';
+import { ArraySetNode } from './components/ArraySetNode';
+import { ArrayCreateNode } from './components/ArrayCreateNode';
 
 // 로컬 컴파일러 import
 import { generateJavaScriptCode } from './compiler'; 
 
-// --- (V15.9.1과 동일 - 생략) ---
 // --- 초기 데이터 및 설정 ---
 const initialFlow = JSON.parse(localStorage.getItem('flowcode_save') || 'null');
 const initialNodes: Node[] = initialFlow?.nodes || [];
@@ -55,16 +55,17 @@ const nodeTypes = {
   operationNode: OperationNode, 
   ifNode: IfNode,
   repeatNode: RepeatNode,
+  arrayPushNode: ArrayPushNode,
+  arraySetNode: ArraySetNode,
+  arrayCreateNode: ArrayCreateNode,
 };
 
-// --- (V15.9.1과 동일 - 생략) ---
 // --- 오류 메시지 파서 ---
 const parseErrorMessage = (message: string): { 
   nodeId: string | null, 
   code: string | null, 
   cleanMessage: string 
 } => {
-  // ... (V15.9.1과 동일) ...
   let cleanMessage = message;
   const nodeMatch = message.match(/\[NODE_ID:(.*?)\]/);
   const nodeId = nodeMatch ? nodeMatch[1] : null;
@@ -80,7 +81,6 @@ const parseErrorMessage = (message: string): {
 };
 
 const getFriendlyErrorMessage = (code: string | null, cleanMessage: string): string => {
-  // ... (V15.9.1과 동일) ...
   switch (code) {
     case 'E101': 
       return "입력 오류 💡\n이 노드는 'data_in' (상단 핸들)에 데이터가 연결되어야 합니다. 'input_1'을 사용하려면 변수 노드 등을 연결해주세요.";
@@ -91,9 +91,8 @@ const getFriendlyErrorMessage = (code: string | null, cleanMessage: string): str
   }
 };
 
-// --- JS 실행기 (V15.0과 동일) ---
+// --- JS 실행기 ---
 const executeJavaScriptCode = (code: string): Promise<string> => {
-  // ... (V15.0과 동일 - 생략) ...
   return new Promise((resolve, reject) => {
     try {
       const __output: any[] = [];
@@ -118,12 +117,12 @@ function FlowEditor() {
   const [errorNodeId, setErrorNodeId] = useState<string | null>(null);
 
   const debounceTimerRef = useRef<number | null>(null);
-  const { screenToFlowPosition, getNode, toObject } = useReactFlow();
+  const lastAddedNodePos = useRef<XYPosition | null>(null);
 
-  // --- (V15.9.1과 동일 - 생략) ---
+  const { screenToFlowPosition, getNode, toObject, panBy } = useReactFlow();
+
   // 'onConnect'
   const onConnect = useCallback(
-    // ... (V15.5와 동일) ...
     (params: Edge | Connection) => {
       if (params.source === params.target) {
         setConsoleContent('⚠️ 자기 자신에게 노드를 연결할 수 없습니다.');
@@ -178,20 +177,39 @@ function FlowEditor() {
     },
     [setEdges, edges, getNode]
   );
+
   // 'onEdgeClick'
   const onEdgeClick = useCallback(
     (_, edge: Edge) => setEdges((eds) => eds.filter((e) => e.id !== edge.id)),
     [setEdges]
   );
-  // 'addNode'
+
+  // [수정 V17.4] 'addNode' 콜백 - 우측 하단 배치 적용
   const addNode = useCallback(
     (type: string, data: object) => {
       let nodeData = data;
       if (type === 'input') nodeData = {};
-      const position = screenToFlowPosition({
-        x: window.innerWidth / 2,
-        y: (window.innerHeight - 250) / 2 - 50,
-      });
+
+      let position: XYPosition;
+      // [수정] 우측 하단(대각선)으로 이동하기 위해 x: 50 추가
+      const panAmount = { x: 50, y: 100, zoom: 1 }; 
+
+      if (lastAddedNodePos.current) {
+        position = { 
+          x: lastAddedNodePos.current.x + panAmount.x, // X 좌표도 증가
+          y: lastAddedNodePos.current.y + panAmount.y 
+        };
+      } else {
+        position = screenToFlowPosition({
+          x: window.innerWidth / 2,
+          y: (window.innerHeight - 250) / 2 - 100,
+        });
+        panAmount.x = 0; // 첫 노드는 이동 없음
+        panAmount.y = 0;
+      }
+
+      lastAddedNodePos.current = position;
+
       const newNode: Node = {
         id: `node_${+new Date()}`,
         type,
@@ -199,9 +217,15 @@ function FlowEditor() {
         data: nodeData,
       };
       setNodes((nds) => nds.concat(newNode));
+
+      // [수정] X, Y축 모두 이동 (panBy는 뷰포트를 이동시키므로 -값을 사용)
+      if (panAmount.y > 0 || panAmount.x > 0) {
+        panBy({ x: -panAmount.x, y: -panAmount.y, duration: 300 });
+      }
     },
-    [screenToFlowPosition, setNodes]
+    [screenToFlowPosition, setNodes, panBy]
   );
+
   // 'getWebView'
   const getWebView = () => {
     const webView = (window as any).ReactNativeWebView;
@@ -322,14 +346,12 @@ function FlowEditor() {
   }, [nodes, edges, requestCodePreview]);
 
   
-  // [수정 V16.2] 'visualNodes' 'useMemo' 훅 (표현식 오버라이드 로직 추가)
+  // 'visualNodes' (V17.1과 동일)
   const visualNodes = useMemo(() => {
-    console.log("[LOG] 🕸️ Web (V16.2): 'visualNodes' (통합) 재계산 중...");
-    
-    // 1. 'dataOutputs' 맵 생성 (V16.1과 동일)
+    console.log("[LOG] 🕸️ Web (V17.1): 'visualNodes' (통합) 재계산 중...");
     const dataOutputs = new Map<string, string>();
     for (const node of nodes) { 
-      if (node.type === 'variableNode') {
+      if (node.type === 'variableNode' || node.type === 'arrayCreateNode') {
         dataOutputs.set(node.id, node.data.varName || 'var');
       } else if (node.type === 'operationNode') {
         dataOutputs.set(node.id, node.data.outputVar || 'result');
@@ -337,8 +359,6 @@ function FlowEditor() {
         dataOutputs.set(node.id, node.data.varName || 'var');
       }
     }
-
-    // 2. 'dataConnections' 맵 생성 (V16.1과 동일)
     const dataConnections = new Map<string, string>();
     const dataEdges = edges.filter(edge => edge.data?.flowType === 'dataFlow');
     for (const edge of dataEdges) {
@@ -346,19 +366,33 @@ function FlowEditor() {
         dataConnections.set(`${edge.target}/${edge.targetHandle}`, edge.source);
       }
     }
-
-    // 3. 'nodes' 배열을 순회하며 '오버라이드'와 '오류 스타일'을 *동시에* 적용
+    const resolveVisualInputs = (node: Node, template: string): { 
+      text: string, 
+      overridden: boolean 
+    } => {
+      let resolvedTemplate = template;
+      let hasOverride = false;
+      const placeholders = template.match(/input_\d+/g) || [];
+      for (const placeholder of placeholders) {
+        const handleId = `data_in_${placeholder.split('_')[1]}`;
+        const sourceNodeId = dataConnections.get(`${node.id}/${handleId}`);
+        if (sourceNodeId) {
+          const varName = dataOutputs.get(sourceNodeId);
+          if (varName) {
+            resolvedTemplate = resolvedTemplate.replace(placeholder, varName);
+            hasOverride = true;
+          }
+        }
+      }
+      return { text: resolvedTemplate, overridden: hasOverride };
+    };
     return nodes.map(node => {
       let visualOverride: string | null = null;
-      
-      // 3A. 시각적 오버라이드 계산
       const nodeType = node.type;
-      
       if (nodeType === 'variableNode' || 
-          nodeType === 'assignNode' || 
+          nodeType === 'arrayCreateNode' || 
           nodeType === 'printNode' || 
           nodeType === 'repeatNode') {
-        // --- (A) 단일 값 노드 (V16.1 로직) ---
         const sourceNodeId = dataConnections.get(`${node.id}/data_in_1`);
         if (sourceNodeId) {
           const varName = dataOutputs.get(sourceNodeId);
@@ -366,43 +400,46 @@ function FlowEditor() {
             visualOverride = varName;
           }
         }
-      } else if (nodeType === 'operationNode' || nodeType === 'ifNode') {
-        // --- (B) [추가 V16.2] 표현식 노드 ---
-        const template = (nodeType === 'operationNode' ? node.data.expression : node.data.condition) || '';
-        let overriddenExpression = template;
-        
-        // 'input_1', 'input_2' ... 모든 플레이스홀더를 찾습니다.
-        const placeholders = template.match(/input_\d+/g) || [];
-        let hasOverride = false;
-        
-        for (const placeholder of placeholders) {
-          const handleId = `data_in_${placeholder.split('_')[1]}`;
-          const sourceNodeId = dataConnections.get(`${node.id}/${handleId}`);
-          if (sourceNodeId) {
-            const varName = dataOutputs.get(sourceNodeId);
-            if (varName) {
-              // 'input_1 + 10' -> 'myVar + 10'
-              overriddenExpression = overriddenExpression.replace(placeholder, varName);
-              hasOverride = true;
-            }
-          }
-        }
-        
-        // 하나라도 치환이 일어났다면, 'visualOverride'에 설정
-        if (hasOverride) {
-          visualOverride = overriddenExpression;
+      } else if (nodeType === 'assignNode' ||
+                 nodeType === 'operationNode' || 
+                 nodeType === 'ifNode') {
+        const template = (
+          node.data.expression || 
+          node.data.condition ||  
+          node.data.value ||      
+          ''
+        );
+        const { text, overridden } = resolveVisualInputs(node, template);
+        if (overridden) {
+          visualOverride = text;
         }
       }
-      
-      // 3B. 오류 하이라이트 계산 (V16.1 로직)
+      else if (nodeType === 'arrayPushNode') {
+        const arrTpl = node.data.arrayVar || 'input_1';
+        const valTpl = node.data.valueExpr || 'input_2';
+        const arr = resolveVisualInputs(node, arrTpl);
+        const val = resolveVisualInputs(node, valTpl);
+        if (arr.overridden || val.overridden) {
+          visualOverride = `${arr.text}.push(${val.text})`;
+        }
+      }
+      else if (nodeType === 'arraySetNode') {
+        const arrTpl = node.data.arrayVar || 'input_1';
+        const idxTpl = node.data.indexExpr || 'input_2';
+        const valTpl = node.data.valueExpr || 'input_3';
+        const arr = resolveVisualInputs(node, arrTpl);
+        const idx = resolveVisualInputs(node, idxTpl);
+        const val = resolveVisualInputs(node, valTpl);
+        if (arr.overridden || idx.overridden || val.overridden) {
+          visualOverride = `${arr.text}[${idx.text}] = ${val.text}`;
+        }
+      }
       const errorStyle = node.id === errorNodeId 
         ? { 
             border: '2px solid #D32F2F', 
             boxShadow: '0 0 10px rgba(211, 47, 47, 0.5)' 
           } 
         : undefined;
-
-      // 4. 최종 노드 객체 반환
       return {
         ...node,
         style: errorStyle,
@@ -412,7 +449,7 @@ function FlowEditor() {
         },
       };
     });
-  }, [nodes, edges, errorNodeId]); // 'nodes', 'edges', 'errorNodeId'를 직접 의존
+  }, [nodes, edges, errorNodeId]); 
 
 
   // --- 렌더링 (V11.9.4와 동일) ---

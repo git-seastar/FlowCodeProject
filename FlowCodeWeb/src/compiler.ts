@@ -1,11 +1,8 @@
 /**
  * @file src/compiler.ts
- * @description (V15.9.2 - 버그 수정)
- * [버그 수정] 'Override' 로직의 허점을 수정합니다.
- * 'data_in_1'이 연결되지 않았을 때, 정적 값(data.expression)이 'input_1'인지
- * 확인하지 않아 런타임 오류가 발생하는 버그를 수정합니다.
- * [추가] 'resolveStaticValue' 헬퍼 함수를 추가하여, 'VariableNode', 'PrintNode',
- * 'RepeatNode'가 정적 값을 사용할 때 'input_1'이 포함되어 있는지 검사합니다.
+ * @description (V17.1 - 배열 생성 분리)
+ * [수정] 'arrayCreateNode'를 'variableNode'와 동일하게 취급하도록
+ * 1차 순회 (dataOutputs 맵)와 2차 순회 (buildCodeRecursive case)를 수정합니다.
  */
 
 // React Flow의 타입을 직접 import합니다.
@@ -54,13 +51,12 @@ export const generateJavaScriptCode = (nodes: Node[], allEdges: Edge[]): string 
   
   // --- V11 헬퍼 함수: 데이터 입력값 해석 (표현식 용) (변경 없음) ---
   const resolveInputs = (node: Node, template: string): string => {
+    // ... (V15.9.1과 동일) ...
     let resolvedTemplate = template;
     const placeholders = template.match(/input_\d+/g) || [];
-    
     for (const placeholder of placeholders) {
       const handleId = `data_in_${placeholder.split('_')[1]}`;
       const sourceNodeId = dataConnections.get(`${node.id}/${handleId}`);
-      
       if (sourceNodeId) {
         const inputVarName = dataOutputs.get(sourceNodeId);
         if (inputVarName) {
@@ -68,7 +64,7 @@ export const generateJavaScriptCode = (nodes: Node[], allEdges: Edge[]): string 
         } else {
           const sourceNode = nodeMap.get(sourceNodeId);
           const type = sourceNode?.type || '알 수 없는 노드';
-          throw new Error(`[E102][NODE_ID:${node.id}] '${type}' 노드에서는 데이터를 가져올 수 없습니다. 'data_out' 핸들이 있는 노드(변수, 연산 등)만 연결하세요.`);
+          throw new Error(`[E102][NODE_ID:${node.id}] '${type}' 노드에서는 데이터를 가져올 수 없습니다.`);
         }
       } else {
         throw new Error(`[E101][NODE_ID:${node.id}] '${placeholder}'가 사용되었지만, 해당 핸들에 데이터가 연결되지 않았습니다.`);
@@ -77,33 +73,23 @@ export const generateJavaScriptCode = (nodes: Node[], allEdges: Edge[]): string 
     return resolvedTemplate;
   };
 
-  // [추가 V15.9.2] 정적 값 해석 헬퍼 (단순 값 노드 용)
-  /**
-   * 'data_in_1'이 연결되지 않았을 때, 정적 값이 'input_1' 같은 플레이스홀더를
-   * 포함하고 있는지 확인합니다.
-   * @param node - 현재 노드 (오류 리포팅용)
-   * @param template - 'data.value' 또는 'data.expression'의 정적 값
-   * @returns - 안전한 정적 값 (예: "Hello" 또는 10)
-   * @throws - 'E101' (정적 값이 'input_1'을 포함하고 있을 경우)
-   */
+  // [V15.9.2] 정적 값 해석 헬퍼 (단순 값 노드 용) (변경 없음)
   const resolveStaticValue = (node: Node, template: string | undefined): string => {
-    const staticValue = String(template || 'undefined'); // 'null' 또는 'undefined' 방지
+    // ... (V15.9.2와 동일) ...
+    const staticValue = String(template || 'undefined');
     const placeholders = staticValue.match(/input_\d+/g);
-    
     if (placeholders && placeholders.length > 0) {
-      // 버그 상황: 'data_in_1'이 연결되지 않았는데, 정적 값에 'input_1'이 있습니다.
-      // (예: PrintNode의 기본값)
       throw new Error(`[E101][NODE_ID:${node.id}] '${placeholders[0]}'가 사용되었지만, 해당 핸들에 데이터가 연결되지 않았습니다.`);
     }
-    // 'input_1'이 없는 안전한 정적 값 (예: "Hello", 10, 또는 'myVar + 1')
     return staticValue;
   }
 
 
-  // --- V11 1차 순회: 데이터 출력 맵 생성 (V15.6과 동일) ---
+  // --- V11 1차 순회: 데이터 출력 맵 생성 ---
   try {
     for (const node of nodes) {
-      if (node.type === 'variableNode') {
+      // [수정 V17.1] 'arrayCreateNode'도 'variableNode'처럼 data_out을 제공
+      if (node.type === 'variableNode' || node.type === 'arrayCreateNode') {
         const varName = node.data.varName || 'var';
         dataOutputs.set(node.id, varName);
       } else if (node.type === 'operationNode') {
@@ -127,10 +113,12 @@ export const generateJavaScriptCode = (nodes: Node[], allEdges: Edge[]): string 
 
     try {
       switch (currentNode.type) {
+        // (V15.9.2와 동일)
         case 'input':
           break; 
         
-        // [수정 V15.9.2] 'VariableNode'
+        // [수정 V17.1] 'arrayCreateNode'가 'variableNode'의 로직을 공유하도록 fall-through
+        case 'arrayCreateNode':
         case 'variableNode':
           const varName = currentNode.data.varName || 'var';
           let varValue = '';
@@ -142,13 +130,13 @@ export const generateJavaScriptCode = (nodes: Node[], allEdges: Edge[]): string 
               throw new Error(`[E102][NODE_ID:${currentNode.id}] '${sourceNode?.type || '알 수 없는'}' 노드에서 데이터를 가져올 수 없습니다.`);
             }
           } else {
-            // 'else' 블록에서 'resolveStaticValue'를 사용하도록 수정
+            // [수정 V17.1] 'value' prop을 사용 (arrayCreateNode/variableNode 공통)
             varValue = resolveStaticValue(currentNode, currentNode.data.value);
           }
           jsCode += `let ${varName} = ${varValue};\n`;
           break;
         
-        // [수정 V15.9.2] 'AssignNode' (V15.9와 동일, 'resolveInputs' 사용)
+        // (V15.9.1과 동일)
         case 'assignNode':
           const assignVarName = currentNode.data.varName || 'variable';
           let assignVarValue = '';
@@ -160,21 +148,19 @@ export const generateJavaScriptCode = (nodes: Node[], allEdges: Edge[]): string 
               throw new Error(`[E102][NODE_ID:${currentNode.id}] '${sourceNode?.type || '알 수 없는'}' 노드에서 데이터를 가져올 수 없습니다.`);
             }
           } else {
-            // 'AssignNode'는 'myVar + 1' 또는 'input_1' 같은 표현식을 허용하므로
-            // 'resolveInputs'를 사용합니다. (V15.9 로직 유지)
             assignVarValue = resolveInputs(currentNode, currentNode.data.value || 'null');
           }
           jsCode += `${assignVarName} = ${assignVarValue};\n`;
           break;
 
-        // [유지] 'OperationNode' (V15.9와 동일, 'resolveInputs' 사용)
+        // (V15.9.2와 동일)
         case 'operationNode':
           const outputVar = currentNode.data.outputVar || 'result';
           const expression = resolveInputs(currentNode, currentNode.data.expression || '');
           jsCode += `let ${outputVar} = ${expression};\n`;
           break;
         
-        // [수정 V15.9.2] 'PrintNode' (사용자 버그 수정)
+        // (V15.9.2와 동일)
         case 'printNode':
           let printValue = '';
           const print_dataIn1_SourceId = dataConnections.get(`${currentNode.id}/data_in_1`);
@@ -185,13 +171,12 @@ export const generateJavaScriptCode = (nodes: Node[], allEdges: Edge[]): string 
               throw new Error(`[E102][NODE_ID:${currentNode.id}] '${sourceNode?.type || '알 수 없는'}' 노드에서 데이터를 가져올 수 없습니다.`);
             }
           } else {
-            // 'else' 블록에서 'resolveStaticValue'를 사용하도록 수정
             printValue = resolveStaticValue(currentNode, currentNode.data.expression);
           }
           jsCode += `__output.push(${printValue});\n`;
           break;
 
-        // [유지] 'IfNode' (V15.9와 동일, 'resolveInputs' 사용)
+        // (V15.9.2와 동일)
         case 'ifNode':
           const condition = resolveInputs(currentNode, currentNode.data.condition || 'true');
           jsCode += `if (${condition}) {\n`;
@@ -205,7 +190,7 @@ export const generateJavaScriptCode = (nodes: Node[], allEdges: Edge[]): string 
           jsCode += `}\n`;
           break;
 
-        // [수정 V15.9.2] 'RepeatNode'
+        // (V15.9.2와 동일)
         case 'repeatNode':
           let iterationsValue = '';
           const repeat_dataIn1_SourceId = dataConnections.get(`${currentNode.id}/data_in_1`);
@@ -216,10 +201,8 @@ export const generateJavaScriptCode = (nodes: Node[], allEdges: Edge[]): string 
               throw new Error(`[E102][NODE_ID:${currentNode.id}] '${sourceNode?.type || '알 수 없는'}' 노드에서 데이터를 가져올 수 없습니다.`);
             }
           } else {
-            // 'else' 블록에서 'resolveStaticValue'를 사용하도록 수정
             iterationsValue = resolveStaticValue(currentNode, currentNode.data.iterations);
           }
-          // 'parseInt' 안정성 로직 (V15.5) 유지
           const safeIterations = `parseInt(${iterationsValue}, 10) || 0`;
           jsCode += `for (let _i_ = 0; _i_ < ${safeIterations}; _i_++) {\n`;
           const bodyNode = getNextNode(currentNode.id, 'code_out_body');
@@ -227,6 +210,20 @@ export const generateJavaScriptCode = (nodes: Node[], allEdges: Edge[]): string 
           jsCode += `}\n`;
           break;
         
+        // (V17.0과 동일)
+        case 'arrayPushNode':
+          const pushTemplate = `${currentNode.data.arrayVar || 'input_1'}.push(${currentNode.data.valueExpr || 'input_2'})`;
+          const pushExpression = resolveInputs(currentNode, pushTemplate);
+          jsCode += `${pushExpression};\n`;
+          break;
+          
+        // (V17.0과 동일)
+        case 'arraySetNode':
+          const setTemplate = `${currentNode.data.arrayVar || 'input_1'}[${currentNode.data.indexExpr || 'input_2'}] = ${currentNode.data.valueExpr || 'input_3'}`;
+          const setExpression = resolveInputs(currentNode, setTemplate);
+          jsCode += `${setExpression};\n`;
+          break;
+
         default:
           break;
       }
