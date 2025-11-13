@@ -14,7 +14,16 @@ export default function Home() {
           backgroundColor: "#4F46E5",
         }}
       >
-        <Text style={{ color: "white", fontWeight: "600" }}>GO</Text>
+        <Text style={{ color: "white", fontWeight: "600" }}>Stage</Text>
+      </Pressable>
+      <Pressable
+        onPress={() => router.push("/editor")}
+        style={{
+          paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12,
+          backgroundColor: "#10B981",
+        }}
+      >
+        <Text style={{ color: "white", fontWeight: "600" }}>Tuto</Text>
       </Pressable>
     </View>
   );
