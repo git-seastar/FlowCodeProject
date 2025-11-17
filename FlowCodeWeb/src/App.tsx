@@ -1,12 +1,8 @@
 /**
  * @file App.tsx
- * @description (V17.8 - 지능형 자동 배치 버그 수정)
- * [버그 수정] V17.7에서 노드 '위치'를 Ref에 저장하던 방식은,
- * 드래그 시 위치가 업데이트되지 않는 버그가 있었습니다.
- * [수정] 'lastActiveNodeIdRef'를 신설하여, '위치' 대신 'ID'를 저장합니다.
- * [수정] 'onNodeClick'/'onNodeContextMenu'가 'lastActiveNodeIdRef'를 업데이트합니다.
- * [수정] 'addNode'가 'lastActiveNodeIdRef'의 ID를 'getNode()'로 조회하여,
- * *최신 위치*를 기준으로 새 노드를 생성하고, Ref를 새 노드 ID로 업데이트합니다.
+ * @description (V18.0-Step8 - 서브-캔버스)
+ * [추가] 'BodyInputNode'를 import하고 'nodeTypes'에 등록합니다.
+ * [수정] '<SubgraphEditor>' 렌더링 시 'context' prop (부모 노드 타입)을 전달합니다.
  */
 
 import React, { 
@@ -28,7 +24,7 @@ import ReactFlow, {
 import type { Node, Edge, Connection, Viewport, XYPosition } from 'reactflow';
 import 'reactflow/dist/style.css'; 
 
-// --- 커스텀 컴포넌트 import (V17.1과 동일) ---
+// --- 커스텀 컴포넌트 import ---
 import { BottomPanel } from './components/BottomPanel';
 import { VariableNode } from './components/VariableNode';
 import { PrintNode } from './components/PrintNode';
@@ -41,11 +37,15 @@ import { AssignNode } from './components/AssignNode';
 import { ArrayPushNode } from './components/ArrayPushNode';
 import { ArraySetNode } from './components/ArraySetNode';
 import { ArrayCreateNode } from './components/ArrayCreateNode';
+import { SubgraphEditor } from './components/SubgraphEditor';
+// [추가 V18.0] 서브-그래프 시작 노드 import
+import { BodyInputNode } from './components/BodyInputNode';
+
 
 // 로컬 컴파일러 import
 import { generateJavaScriptCode } from './compiler'; 
 
-// --- 초기 데이터 및 설정 (V17.1과 동일) ---
+// --- 초기 데이터 및 설정 ---
 const initialFlow = JSON.parse(localStorage.getItem('flowcode_save') || 'null');
 const initialNodes: Node[] = initialFlow?.nodes || [];
 const initialEdges: Edge[] = initialFlow?.edges || [];
@@ -62,6 +62,9 @@ const nodeTypes = {
   arrayPushNode: ArrayPushNode,
   arraySetNode: ArraySetNode,
   arrayCreateNode: ArrayCreateNode,
+  // [추가 V18.0] 서브-그래프 시작 노드 등록
+  bodyInput: BodyInputNode,
+  // [주석] V18.1: 향후 'trueInput', 'falseInput' 등도 추가될 것임
 };
 
 // --- (V15.9.1과 동일 - 생략) ---
@@ -123,16 +126,15 @@ function FlowEditor() {
   const [consoleContent, setConsoleContent] = useState<string>('// "실행" 버튼을 눌러주세요.');
   const [editingNode, setEditingNode] = useState<Node | null>(null);
   const [errorNodeId, setErrorNodeId] = useState<string | null>(null);
-
+  const [editingSubgraphNodeId, setEditingSubgraphNodeId] = useState<string | null>(null);
   const debounceTimerRef = useRef<number | null>(null);
-  // [수정 V17.8] '위치' 대신 'ID'를 저장
-  const lastActiveNodeIdRef = useRef<string | null>(null);
+  const lastActiveNodeIdRef = useRef<string | null>(null); 
 
   const { screenToFlowPosition, getNode, toObject, panBy } = useReactFlow();
 
-  // 'onConnect' (V17.4와 동일 - 생략)
+  // 'onConnect' (V18.0-Step2와 동일 - 생략)
   const onConnect = useCallback(
-    // ... (V17.4와 동일) ...
+    // ... (V18.0-Step2와 동일) ...
     (params: Edge | Connection) => {
       if (params.source === params.target) {
         setConsoleContent('⚠️ 자기 자신에게 노드를 연결할 수 없습니다.');
@@ -144,24 +146,19 @@ function FlowEditor() {
         setConsoleContent('⚠️ 호환되지 않는 연결입니다.');
         return;
       }
-      const sourceNode = getNode(params.source!);
-      if (sourcePrefix === 'code') {
-        if (sourceNode?.type !== 'ifNode' && sourceNode?.type !== 'repeatNode') {
-          const sourceHasConnection = edges.some(
-            (e) => e.source === params.source && e.sourceHandle === params.sourceHandle
-          );
-          if (sourceHasConnection) {
-            setConsoleContent('⚠️ 하나의 코드 흐름 출력부에서는 하나의 연결만 시작할 수 있습니다.');
-            return;
-          }
-        }
-        const targetHasConnection = edges.some(
-          (e) => e.target === params.target && e.targetHandle === params.targetHandle
-        );
-        if (targetHasConnection) {
-          setConsoleContent('⚠️ 하나의 코드 흐름 입력부에는 하나의 연결만 받을 수 있습니다.');
-          return;
-        }
+      const sourceHasConnection = edges.some(
+        (e) => e.source === params.source && e.sourceHandle === params.sourceHandle
+      );
+      if (sourcePrefix === 'code' && sourceHasConnection) {
+        setConsoleContent('⚠️ 하나의 코드 흐름 출력부에서는 하나의 연결만 시작할 수 있습니다.');
+        return;
+      }
+      const targetHasConnection = edges.some(
+        (e) => e.target === params.target && e.targetHandle === params.targetHandle
+      );
+      if (sourcePrefix === 'code' && targetHasConnection) {
+        setConsoleContent('⚠️ 하나의 코드 흐름 입력부에는 하나의 연결만 받을 수 있습니다.');
+        return;
       }
       let flowType = 'codeFlow';
       let animated = false;
@@ -169,12 +166,6 @@ function FlowEditor() {
       if (sourcePrefix === 'data') {
         flowType = 'dataFlow';
         animated = true;
-      }
-      if (sourceNode?.type === 'repeatNode' && params.sourceHandle === 'code_out_body') {
-        edgeStyle = { stroke: '#ff8c00', strokeWidth: 2.5 };
-      }
-      if (sourceNode?.type === 'ifNode' && (params.sourceHandle === 'code_out_true' || params.sourceHandle === 'code_out_false')) {
-         edgeStyle = { stroke: '#f0ad4e', strokeWidth: 2.5 }; 
       }
       const newEdge = {
         ...params,
@@ -185,7 +176,7 @@ function FlowEditor() {
       };
       setEdges((eds) => addEdge(newEdge, eds));
     },
-    [setEdges, edges, getNode]
+    [setEdges, edges]
   );
 
   // 'onEdgeClick' (V11.9.4와 동일 - 생략)
@@ -194,28 +185,22 @@ function FlowEditor() {
     [setEdges]
   );
 
-  // [수정 V17.8] 'addNode' 콜백 (lastActiveNodeIdRef 기준)
+  // 'addNode' (V17.8과 동일 - 지능형 자동 배치)
   const addNode = useCallback(
     (type: string, data: object) => {
+      // ... (V17.8과 동일) ...
       let nodeData = data;
-      if (type === 'input') nodeData = {};
-
+      if (type === 'input') nodeData = {}; 
       let position: XYPosition;
-      const panAmount = { x: 50, y: 100 }; // (V17.4) 우측 하단
-
-      // [수정 V17.8] Ref에서 'ID'를 가져옴
+      const panAmount = { x: 50, y: 100 }; 
       const lastNodeId = lastActiveNodeIdRef.current;
-      // [수정 V17.8] 'getNode'로 '최신' 노드 정보(및 위치)를 가져옴
       const lastNode = lastNodeId ? getNode(lastNodeId) : null; 
-
       if (lastNode) {
-        // [수정 V17.8] 'lastNode.position' (최신 위치)을 기준으로 계산
         position = { 
           x: lastNode.position.x + panAmount.x, 
           y: lastNode.position.y + panAmount.y 
         };
       } else {
-        // 첫 노드인 경우 (V17.4와 동일)
         position = screenToFlowPosition({
           x: window.innerWidth / 2,
           y: (window.innerHeight - 250) / 2 - 100,
@@ -223,7 +208,6 @@ function FlowEditor() {
         panAmount.x = 0;
         panAmount.y = 0;
       }
-
       const newNode: Node = {
         id: `node_${+new Date()}`,
         type,
@@ -231,21 +215,18 @@ function FlowEditor() {
         data: nodeData,
       };
       setNodes((nds) => nds.concat(newNode));
-
-      // [수정 V17.8] 'lastActive' Ref를 새 노드의 'ID'로 업데이트
       lastActiveNodeIdRef.current = newNode.id;
-
       if (panAmount.y > 0 || panAmount.x > 0) {
         panBy({ x: -panAmount.x, y: -panAmount.y, duration: 300 });
       }
     },
-    [screenToFlowPosition, setNodes, panBy, getNode] // [수정] 'getNode' 의존성 추가
+    [screenToFlowPosition, setNodes, panBy, getNode] 
   );
 
-  // [수정 V17.8] 'onNodeClick' 핸들러 (ID 저장)
+  // 'onNodeClick' (V17.8과 동일 - 지능형 자동 배치)
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
     lastActiveNodeIdRef.current = node.id;
-  }, []); // 의존성 없음
+  }, []); 
 
   // 'getWebView' (V15.0과 동일 - 생략)
   const getWebView = () => {
@@ -311,36 +292,68 @@ function FlowEditor() {
       setConsoleContent(`🚨 저장 중 오류가 발생했습니다: ${err.message}`);
     }
   };
-  // [수정 V17.8] 'onNodeContextMenu' (ID 저장)
+  
+  // 'onNodeContextMenu' (V18.0-Step2와 동일)
   const onNodeContextMenu = useCallback(
     (event: React.MouseEvent, node: Node) => {
       event.preventDefault();
       setErrorNodeId(null);
-      // [수정 V17.8] 노드 수정 시에도 이 노드 'ID'를 'active'로 설정
       lastActiveNodeIdRef.current = node.id; 
+      
       if (node.type === 'input') {
         setConsoleContent('⚠️ "시작" 노드는 수정할 수 없습니다.');
         return;
       }
-      setEditingNode(node);
+
+      if (node.type === 'ifNode' || node.type === 'repeatNode') {
+        setEditingSubgraphNodeId(node.id); // 서브-그래프 모달 열기
+      } else {
+        setEditingNode(node); // 일반 EditModal 열기
+      }
     },
-    [setEditingNode] 
+    [setEditingNode, setEditingSubgraphNodeId]
   );
-  // 'handleSave' (V11.9.4와 동일 - 생략)
+  
+  // 'handleSave' (V11.9.4와 동일)
   const handleSave = (newData: object) => {
-    // ... (V11.9.4와 동일) ...
     if (!editingNode) return;
     setNodes((nds) =>
       nds.map((node) => (node.id === editingNode.id ? { ...node, data: newData } : node))
     );
     setEditingNode(null);
   };
-  // 'handleDeleteNode' (V11.9.4와 동일 - 생략)
+  
+  // 'handleSaveSubgraph' (V18.0-Step3와 동일)
+  const handleSaveSubgraph = (subNodes: Node[], subEdges: Edge[]) => {
+    if (!editingSubgraphNodeId) return;
+
+    setNodes((nds) =>
+      nds.map((node) => {
+        if (node.id === editingSubgraphNodeId) {
+          return {
+            ...node,
+            data: {
+              ...node.data,
+              subgraph: {
+                nodes: subNodes,
+                edges: subEdges,
+              },
+            },
+          };
+        }
+        return node;
+      })
+    );
+    requestCodePreview();
+  };
+
+  
+  // 'handleDeleteNode' (V11.9.4와 동일)
   const handleDeleteNode = (nodeId: string) => {
-    // ... (V11.9.4와 동일) ...
     setNodes((nds) => nds.filter((n) => n.id !== nodeId));
     setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId));
   }; 
+  
   // 'useEffect[handleNativeMessage]' (V15.0과 동일 - 생략)
   useEffect(() => {
     // ... (V15.0과 동일) ...
@@ -360,6 +373,7 @@ function FlowEditor() {
     window.addEventListener('message', handleNativeMessage as EventListener);
     return () => window.removeEventListener('message', handleNativeMessage as EventListener);
   }, [setNodes, requestCodePreview]); 
+  
   // 'useEffect[debounceTimerRef]' (V15.8과 동일 - 생략)
   useEffect(() => {
     // ... (V15.8과 동일) ...
@@ -484,7 +498,7 @@ function FlowEditor() {
   }, [nodes, edges, errorNodeId]); 
 
 
-  // --- 렌더링 (V11.9.4와 동일) ---
+  // --- 렌더링 ---
   return (
     <div
       style={{
@@ -504,7 +518,6 @@ function FlowEditor() {
           nodeTypes={nodeTypes}
           onNodeContextMenu={onNodeContextMenu}
           onEdgeClick={onEdgeClick}
-          // [수정 V17.8] 'onNodeClick' 핸들러 등록
           onNodeClick={onNodeClick}
           defaultViewport={initialViewport}
           fitView
@@ -530,6 +543,22 @@ function FlowEditor() {
         onClose={() => setEditingNode(null)}
         onDelete={handleDeleteNode}
       />
+
+      {/* [수정 V18.0-Step8] 'context' prop 전달 */}
+      {editingSubgraphNodeId && (
+        <SubgraphEditor
+          nodeToEdit={getNode(editingSubgraphNodeId)!}
+          nodeTypes={nodeTypes}
+          // [수정] 부모 노드의 타입을 'context'로 전달
+          context={getNode(editingSubgraphNodeId)!.type!} 
+          onClose={() => setEditingSubgraphNodeId(null)}
+          onSave={handleSaveSubgraph}
+          onDelete={() => {
+            handleDeleteNode(editingSubgraphNodeId);
+            setEditingSubgraphNodeId(null);
+          }}
+        />
+      )}
     </div>
   );
 }

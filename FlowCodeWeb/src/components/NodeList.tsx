@@ -1,39 +1,33 @@
 /**
  * @file NodeList.tsx
- * @description (V17.1 - 배열 생성 분리)
- * [수정] 'VariableNode'의 기본값을 '10'으로 변경.
- * [추가] '배열 (Array)' 카테고리에 'ArrayCreateNode' 버튼을 신설.
+ * @description (V18.0-Step8 - 서브-캔버스)
+ * [수정] 'context' prop을 'string'으로 변경 (예: "repeatNode", "ifNode")
+ * [추가] 'BodyInputNode'를 import하고 'addBodyInputNode' 함수 추가.
+ * [수정] 'context' 값에 따라 'InputNode', 'BodyInputNode' 등을 선택적으로 표시.
  */
 import React from 'react';
+// [추가 V18.0] 서브-그래프용 시작 노드 (향후 추가될 수 있음)
+// import { BodyInputNode } from './BodyInputNode'; // (App.tsx에서 nodeTypes로 주입됨)
 
-// onAddNode 함수 (변경 없음)
 interface NodeListProps {
   onAddNode: (nodeType: string, data: object) => void;
+  // [수정 V18.0] context 타입을 string으로 변경 (부모 노드 타입을 받음)
+  context?: string; 
 }
 
-// 카테고리 제목 스타일 (변경 없음)
-const categoryTitleStyle: React.CSSProperties = {
-  fontWeight: 'bold',
-  fontSize: '14px',
-  color: '#333',
-  marginTop: '15px', 
-  marginBottom: '5px',
-  paddingBottom: '3px',
-  borderBottom: '1px solid #ddd',
-};
-const firstCategoryTitleStyle: React.CSSProperties = {
-  ...categoryTitleStyle,
-  marginTop: '5px',
-};
-
-
-export function NodeList({ onAddNode }: NodeListProps) {
+export function NodeList({ onAddNode, context = 'main' }: NodeListProps) {
   // (함수 선언부)
   const addInputNode = () => {
     onAddNode('input', {});
   };
+  
+  // [추가 V18.0] 'RepeatNode'의 서브-캔버스용 시작점
+  const addBodyInputNode = () => {
+    onAddNode('bodyInput', {});
+  };
+
+  // ... (다른 add...Node 함수들은 V17.1과 동일) ...
   const addVariableNode = () => {
-    // [수정 V17.1] 기본값을 '단일 값'으로 변경
     onAddNode('variableNode', { varName: 'myVar', value: '10' });
   };
   const addAssignNode = () => {
@@ -51,15 +45,12 @@ export function NodeList({ onAddNode }: NodeListProps) {
   const addRepeatNode = () => {
     onAddNode('repeatNode', { iterations: '10' });
   };
-
-  // [추가 V17.1] 배열 생성 노드 함수
   const addArrayCreateNode = () => {
     onAddNode('arrayCreateNode', { 
       varName: 'myArr', 
       value: '[]' 
     });
   };
-  // (V17.0 함수)
   const addArrayPushNode = () => {
     onAddNode('arrayPushNode', { 
       arrayVar: 'input_1', 
@@ -74,19 +65,44 @@ export function NodeList({ onAddNode }: NodeListProps) {
     });
   };
 
-
   return (
     <div style={{ padding: '10px' }}>
       <p style={{ marginTop: 0, color: '#555' }}>추가할 노드를 탭하세요.</p>
       
-      {/* 1. 흐름 (Flow) */}
-      <p style={firstCategoryTitleStyle}>흐름 (Flow)</p>
-      <div style={nodeListStyle('gray')} onClick={addInputNode}>
-        시작
-      </div>
+      {/* [수정 V18.0] 'context' 값에 따라 다른 '시작' 노드를 표시 */}
+      {context === 'main' && (
+        <>
+          <p style={firstCategoryTitleStyle}>흐름 (Flow)</p>
+          <div style={nodeListStyle('gray')} onClick={addInputNode}>
+            시작
+          </div>
+        </>
+      )}
+      
+      {/* [추가 V18.0] 'RepeatNode' 서브-캔버스일 때 */}
+      {context === 'repeatNode' && (
+        <>
+          <p style={firstCategoryTitleStyle}>반복문 흐름 (Loop Flow)</p>
+          <div style={nodeListStyle('purple')} onClick={addBodyInputNode}>
+            Body 시작
+          </div>
+        </>
+      )}
+
+      {/* [주석] V18.0-Step9: 'ifNode' 서브-캔버스일 때 (향후 구현)
+      {context === 'ifNode' && (
+        <>
+          <p style={firstCategoryTitleStyle}>조건문 흐름 (Branch Flow)</p>
+          <div style={nodeListStyle('yellow')}>True 시작</div>
+          <div style={nodeListStyle('yellow')}>False 시작</div>
+        </>
+      )}
+      */}
 
       {/* 2. 변수 / 연산 (Variables & Ops) */}
-      <p style={categoryTitleStyle}>변수 / 연산 (Variables & Ops)</p>
+      <p style={context === 'main' ? categoryTitleStyle : firstCategoryTitleStyle}>
+        변수 / 연산 (Variables & Ops)
+      </p>
       <div style={nodeListStyle('green')} onClick={addVariableNode}>
         변수 선언 (let)
       </div>
@@ -97,18 +113,21 @@ export function NodeList({ onAddNode }: NodeListProps) {
         연산 (Operation)
       </div>
       
-      {/* 3. 제어 / 반복 (Control & Loops) */}
-      <p style={categoryTitleStyle}>제어 / 반복 (Control & Loops)</p>
-      <div style={nodeListStyle('yellow')} onClick={addIfNode}>
-        If (조건문)
-      </div>
-      <div style={nodeListStyle('purple')} onClick={addRepeatNode}>
-        반복 (Loop)
-      </div>
+      {/* [수정 V18.0] 'context'가 'main'일 때만 '제어/반복' 카테고리 표시 */}
+      {context === 'main' && (
+        <>
+          <p style={categoryTitleStyle}>제어 / 반복 (Control & Loops)</p>
+          <div style={nodeListStyle('yellow')} onClick={addIfNode}>
+            If (조건문)
+          </div>
+          <div style={nodeListStyle('purple')} onClick={addRepeatNode}>
+            반복 (Loop)
+          </div>
+        </>
+      )}
 
       {/* 4. 배열 (Array) */}
       <p style={categoryTitleStyle}>배열 (Array)</p>
-      {/* [추가 V17.1] 배열 생성 버튼 */}
       <div style={nodeListStyle('teal')} onClick={addArrayCreateNode}>
         배열 생성 (let)
       </div>
@@ -128,7 +147,20 @@ export function NodeList({ onAddNode }: NodeListProps) {
   );
 }
 
-// 공통 스타일 헬퍼
+// ... (스타일 정의는 V17.1과 동일 - 생략) ...
+const categoryTitleStyle: React.CSSProperties = {
+  fontWeight: 'bold',
+  fontSize: '14px',
+  color: '#333',
+  marginTop: '15px', 
+  marginBottom: '5px',
+  paddingBottom: '3px',
+  borderBottom: '1px solid #ddd',
+};
+const firstCategoryTitleStyle: React.CSSProperties = {
+  ...categoryTitleStyle,
+  marginTop: '5px',
+};
 const nodeListStyle = (color: string): React.CSSProperties => {
   const colors = {
     gray: { bg: '#f4f4f4', border: '#ccc' },

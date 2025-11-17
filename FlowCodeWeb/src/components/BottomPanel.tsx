@@ -1,14 +1,14 @@
 /**
  * @file BottomPanel.tsx
- * @description (V17.5 - 버그 수정)
- * [버그 수정] <pre> 태그 안에 <div>를 넣어 HTML이 깨지는 문제를 수정합니다.
- * 컨테이너를 <div>로 변경하고, 내부에서 코드 포매팅 시 올바른 태그를 사용합니다.
+ * @description (V18.0-Step3 - 서브-캔버스)
+ * [수정] 'NodeList' 컴포넌트에 'context="main"' prop을 전달하여,
+ * 메인 캔버스용 노드 리스트임을 명시합니다.
  */
 import React, { useState } from 'react';
 import { NodeList } from './NodeList';
 import { formatCode, highlightCode } from '../utils/codeFormatter';
 
-// --- Props 정의 ---
+// --- Props 정의 (변경 없음) ---
 interface BottomPanelProps {
   consoleOutput: string; 
   onRunCode: () => void;     
@@ -20,6 +20,7 @@ export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }:
   const [activeTab, setActiveTab] = useState('nodes');
 
   const tabButtonStyle = (tabName: string) => ({
+    // ... (V17.5와 동일) ...
     flex: 1,
     padding: '10px',
     border: 'none',
@@ -30,35 +31,29 @@ export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }:
     cursor: 'pointer',
   });
 
-  // [V17.3] 출력 내용 렌더링 헬퍼
+  // 'renderContent' 헬퍼 (V17.6과 동일 - 생략)
   const renderContent = () => {
+    // ... (V17.6과 동일) ...
     const content = consoleOutput || '// "실행" 버튼을 눌러주세요.';
-    
-    // 1. 실행 결과나 오류 메시지인 경우 (그대로 텍스트 출력)
     if (content.startsWith('✅') || content.startsWith('🚨') || content.startsWith('컴파일') || content.startsWith('예측')) {
       return (
         <div style={{ 
-          // [V17.4] 가시성 확보 (White/Red)
           color: content.startsWith('🚨') || content.startsWith('예측') ? '#ff6b6b' : '#ffffff',
           fontWeight: 'bold',
-          whiteSpace: 'pre-wrap', // 줄바꿈 유지
+          whiteSpace: 'pre-wrap',
         }}>
           {content}
         </div>
       );
     }
-
-    // 2. 코드인 경우 (포매팅 및 하이라이팅 적용)
     const formatted = formatCode(content);
     const highlighted = highlightCode(formatted);
-
-    // [수정 V17.5] 유효한 HTML 구조를 위해 div 사용 (부모가 div이므로 문제 없음)
     return (
       <div 
         style={{ 
           fontFamily: 'Consolas, "Courier New", monospace', 
           lineHeight: '1.5',
-          whiteSpace: 'pre-wrap' // 코드 줄바꿈 유지
+          whiteSpace: 'pre-wrap'
         }}
         dangerouslySetInnerHTML={{ __html: highlighted }} 
       />
@@ -79,14 +74,12 @@ export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }:
       
       {/* 2. 탭 콘텐츠 영역 */}
       <div style={{ flex: 1, overflowY: 'auto', background: '#f0f0f0' }}>
-        {activeTab === 'nodes' && <NodeList onAddNode={onAddNode} />}
+        {/* [수정 V18.0] 'context' prop 전달 */}
+        {activeTab === 'nodes' && <NodeList onAddNode={onAddNode} context="main" />}
         
-        {/* '출력 (콘솔)' 탭 */}
+        {/* '출력 (콘솔)' 탭 (V17.5와 동일) */}
         {activeTab === 'output' && (
           <div style={{ padding: '10px' }}>
-            {/* [수정 V17.5] 콘솔 출력 창 컨테이너를 <pre>에서 <div>로 변경 
-              (내부에 또다른 div가 들어갈 수 있도록)
-            */}
             <div style={{ 
               backgroundColor: '#1e1e1e', 
               color: '#d4d4d4',           
@@ -102,7 +95,6 @@ export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }:
               {renderContent()}
             </div>
             
-            {/* '실행' / '저장' 버튼 */}
             <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
               <button 
                 onClick={onRunCode} 
