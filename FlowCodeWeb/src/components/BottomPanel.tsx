@@ -1,8 +1,8 @@
 /**
  * @file BottomPanel.tsx
- * @description (V17.4 - UI 개선)
- * [수정] 'consoleOutput'의 일반 텍스트(실행 결과 등) 색상을
- * 다크 모드 배경에 맞춰 '흰색(#ffffff)'으로 변경합니다. (피드백 반영)
+ * @description (V17.5 - 버그 수정)
+ * [버그 수정] <pre> 태그 안에 <div>를 넣어 HTML이 깨지는 문제를 수정합니다.
+ * 컨테이너를 <div>로 변경하고, 내부에서 코드 포매팅 시 올바른 태그를 사용합니다.
  */
 import React, { useState } from 'react';
 import { NodeList } from './NodeList';
@@ -38,9 +38,10 @@ export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }:
     if (content.startsWith('✅') || content.startsWith('🚨') || content.startsWith('컴파일') || content.startsWith('예측')) {
       return (
         <div style={{ 
-          // [수정 V17.4] 텍스트 색상 변경: Black -> White (가시성 확보)
+          // [V17.4] 가시성 확보 (White/Red)
           color: content.startsWith('🚨') || content.startsWith('예측') ? '#ff6b6b' : '#ffffff',
-          fontWeight: 'bold'
+          fontWeight: 'bold',
+          whiteSpace: 'pre-wrap', // 줄바꿈 유지
         }}>
           {content}
         </div>
@@ -51,9 +52,14 @@ export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }:
     const formatted = formatCode(content);
     const highlighted = highlightCode(formatted);
 
+    // [수정 V17.5] 유효한 HTML 구조를 위해 div 사용 (부모가 div이므로 문제 없음)
     return (
       <div 
-        style={{ fontFamily: 'Consolas, "Courier New", monospace', lineHeight: '1.5' }}
+        style={{ 
+          fontFamily: 'Consolas, "Courier New", monospace', 
+          lineHeight: '1.5',
+          whiteSpace: 'pre-wrap' // 코드 줄바꿈 유지
+        }}
         dangerouslySetInnerHTML={{ __html: highlighted }} 
       />
     );
@@ -78,10 +84,10 @@ export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }:
         {/* '출력 (콘솔)' 탭 */}
         {activeTab === 'output' && (
           <div style={{ padding: '10px' }}>
-            {/* 콘솔 출력 창 (V17.3 다크 테마) */}
-            <pre style={{ 
-              whiteSpace: 'pre-wrap', 
-              wordBreak: 'break-all', 
+            {/* [수정 V17.5] 콘솔 출력 창 컨테이너를 <pre>에서 <div>로 변경 
+              (내부에 또다른 div가 들어갈 수 있도록)
+            */}
+            <div style={{ 
               backgroundColor: '#1e1e1e', 
               color: '#d4d4d4',           
               padding: '15px', 
@@ -90,10 +96,11 @@ export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }:
               maxHeight: '150px', 
               overflowY: 'auto',
               fontSize: '14px',
-              border: '1px solid #333'
+              border: '1px solid #333',
+              wordBreak: 'break-all',
             }}>
               {renderContent()}
-            </pre>
+            </div>
             
             {/* '실행' / '저장' 버튼 */}
             <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
