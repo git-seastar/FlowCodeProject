@@ -1,8 +1,12 @@
 /**
  * @file App.tsx
- * @description (V17.4 - UX 개선)
- * [수정] 'addNode' 로직 수정: 새 노드가 '우측 하단' (대각선) 방향으로 생성되도록
- * X축 오프셋을 추가합니다. (피드백 반영)
+ * @description (V17.8 - 지능형 자동 배치 버그 수정)
+ * [버그 수정] V17.7에서 노드 '위치'를 Ref에 저장하던 방식은,
+ * 드래그 시 위치가 업데이트되지 않는 버그가 있었습니다.
+ * [수정] 'lastActiveNodeIdRef'를 신설하여, '위치' 대신 'ID'를 저장합니다.
+ * [수정] 'onNodeClick'/'onNodeContextMenu'가 'lastActiveNodeIdRef'를 업데이트합니다.
+ * [수정] 'addNode'가 'lastActiveNodeIdRef'의 ID를 'getNode()'로 조회하여,
+ * *최신 위치*를 기준으로 새 노드를 생성하고, Ref를 새 노드 ID로 업데이트합니다.
  */
 
 import React, { 
@@ -41,7 +45,7 @@ import { ArrayCreateNode } from './components/ArrayCreateNode';
 // 로컬 컴파일러 import
 import { generateJavaScriptCode } from './compiler'; 
 
-// --- 초기 데이터 및 설정 ---
+// --- 초기 데이터 및 설정 (V17.1과 동일) ---
 const initialFlow = JSON.parse(localStorage.getItem('flowcode_save') || 'null');
 const initialNodes: Node[] = initialFlow?.nodes || [];
 const initialEdges: Edge[] = initialFlow?.edges || [];
@@ -60,12 +64,14 @@ const nodeTypes = {
   arrayCreateNode: ArrayCreateNode,
 };
 
+// --- (V15.9.1과 동일 - 생략) ---
 // --- 오류 메시지 파서 ---
 const parseErrorMessage = (message: string): { 
   nodeId: string | null, 
   code: string | null, 
   cleanMessage: string 
 } => {
+  // ... (V15.9.1과 동일) ...
   let cleanMessage = message;
   const nodeMatch = message.match(/\[NODE_ID:(.*?)\]/);
   const nodeId = nodeMatch ? nodeMatch[1] : null;
@@ -81,6 +87,7 @@ const parseErrorMessage = (message: string): {
 };
 
 const getFriendlyErrorMessage = (code: string | null, cleanMessage: string): string => {
+  // ... (V15.9.1과 동일) ...
   switch (code) {
     case 'E101': 
       return "입력 오류 💡\n이 노드는 'data_in' (상단 핸들)에 데이터가 연결되어야 합니다. 'input_1'을 사용하려면 변수 노드 등을 연결해주세요.";
@@ -91,8 +98,9 @@ const getFriendlyErrorMessage = (code: string | null, cleanMessage: string): str
   }
 };
 
-// --- JS 실행기 ---
+// --- JS 실행기 (V15.0과 동일) ---
 const executeJavaScriptCode = (code: string): Promise<string> => {
+  // ... (V15.0과 동일 - 생략) ...
   return new Promise((resolve, reject) => {
     try {
       const __output: any[] = [];
@@ -117,12 +125,14 @@ function FlowEditor() {
   const [errorNodeId, setErrorNodeId] = useState<string | null>(null);
 
   const debounceTimerRef = useRef<number | null>(null);
-  const lastAddedNodePos = useRef<XYPosition | null>(null);
+  // [수정 V17.8] '위치' 대신 'ID'를 저장
+  const lastActiveNodeIdRef = useRef<string | null>(null);
 
   const { screenToFlowPosition, getNode, toObject, panBy } = useReactFlow();
 
-  // 'onConnect'
+  // 'onConnect' (V17.4와 동일 - 생략)
   const onConnect = useCallback(
+    // ... (V17.4와 동일) ...
     (params: Edge | Connection) => {
       if (params.source === params.target) {
         setConsoleContent('⚠️ 자기 자신에게 노드를 연결할 수 없습니다.');
@@ -178,37 +188,41 @@ function FlowEditor() {
     [setEdges, edges, getNode]
   );
 
-  // 'onEdgeClick'
+  // 'onEdgeClick' (V11.9.4와 동일 - 생략)
   const onEdgeClick = useCallback(
     (_, edge: Edge) => setEdges((eds) => eds.filter((e) => e.id !== edge.id)),
     [setEdges]
   );
 
-  // [수정 V17.4] 'addNode' 콜백 - 우측 하단 배치 적용
+  // [수정 V17.8] 'addNode' 콜백 (lastActiveNodeIdRef 기준)
   const addNode = useCallback(
     (type: string, data: object) => {
       let nodeData = data;
       if (type === 'input') nodeData = {};
 
       let position: XYPosition;
-      // [수정] 우측 하단(대각선)으로 이동하기 위해 x: 50 추가
-      const panAmount = { x: 50, y: 100, zoom: 1 }; 
+      const panAmount = { x: 50, y: 100 }; // (V17.4) 우측 하단
 
-      if (lastAddedNodePos.current) {
+      // [수정 V17.8] Ref에서 'ID'를 가져옴
+      const lastNodeId = lastActiveNodeIdRef.current;
+      // [수정 V17.8] 'getNode'로 '최신' 노드 정보(및 위치)를 가져옴
+      const lastNode = lastNodeId ? getNode(lastNodeId) : null; 
+
+      if (lastNode) {
+        // [수정 V17.8] 'lastNode.position' (최신 위치)을 기준으로 계산
         position = { 
-          x: lastAddedNodePos.current.x + panAmount.x, // X 좌표도 증가
-          y: lastAddedNodePos.current.y + panAmount.y 
+          x: lastNode.position.x + panAmount.x, 
+          y: lastNode.position.y + panAmount.y 
         };
       } else {
+        // 첫 노드인 경우 (V17.4와 동일)
         position = screenToFlowPosition({
           x: window.innerWidth / 2,
           y: (window.innerHeight - 250) / 2 - 100,
         });
-        panAmount.x = 0; // 첫 노드는 이동 없음
+        panAmount.x = 0;
         panAmount.y = 0;
       }
-
-      lastAddedNodePos.current = position;
 
       const newNode: Node = {
         id: `node_${+new Date()}`,
@@ -218,24 +232,33 @@ function FlowEditor() {
       };
       setNodes((nds) => nds.concat(newNode));
 
-      // [수정] X, Y축 모두 이동 (panBy는 뷰포트를 이동시키므로 -값을 사용)
+      // [수정 V17.8] 'lastActive' Ref를 새 노드의 'ID'로 업데이트
+      lastActiveNodeIdRef.current = newNode.id;
+
       if (panAmount.y > 0 || panAmount.x > 0) {
         panBy({ x: -panAmount.x, y: -panAmount.y, duration: 300 });
       }
     },
-    [screenToFlowPosition, setNodes, panBy]
+    [screenToFlowPosition, setNodes, panBy, getNode] // [수정] 'getNode' 의존성 추가
   );
 
-  // 'getWebView'
+  // [수정 V17.8] 'onNodeClick' 핸들러 (ID 저장)
+  const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
+    lastActiveNodeIdRef.current = node.id;
+  }, []); // 의존성 없음
+
+  // 'getWebView' (V15.0과 동일 - 생략)
   const getWebView = () => {
+    // ... (V15.0과 동일) ...
     const webView = (window as any).ReactNativeWebView;
     if (!webView) {
       console.warn("[LOG] 🕸️ Web (V15.0): ReactNativeWebView가 없습니다.");
     }
     return webView;
   };
-  // 'requestCodePreview'
+  // 'requestCodePreview' (V15.9.1과 동일 - 생략)
   const requestCodePreview = useCallback(() => {
+    // ... (V15.9.1과 동일) ...
     if (nodes.length === 0) {
       setConsoleContent('// 노드를 추가해주세요.');
       return;
@@ -253,8 +276,9 @@ function FlowEditor() {
       setConsoleContent(`🚨 컴파일 오류:\n${friendlyMessage}`);
     }
   }, [nodes, edges, setNodes]);
-  // 'handleRunCode'
+  // 'handleRunCode' (V15.9.1과 동일 - 생략)
   const handleRunCode = async () => { 
+    // ... (V15.9.1과 동일) ...
     setConsoleContent('컴파일 중...');
     try {
       setErrorNodeId(null);
@@ -276,8 +300,9 @@ function FlowEditor() {
       setConsoleContent(`🚨 실행 오류:\n${friendlyMessage}`);
     }
   };
-  // 'handleSaveCode'
+  // 'handleSaveCode' (V11.9.4와 동일 - 생략)
   const handleSaveCode = () => {
+    // ... (V11.9.4와 동일) ...
     try {
       const flowData = toObject();
       localStorage.setItem('flowcode_save', JSON.stringify(flowData));
@@ -286,11 +311,13 @@ function FlowEditor() {
       setConsoleContent(`🚨 저장 중 오류가 발생했습니다: ${err.message}`);
     }
   };
-  // 'onNodeContextMenu'
+  // [수정 V17.8] 'onNodeContextMenu' (ID 저장)
   const onNodeContextMenu = useCallback(
     (event: React.MouseEvent, node: Node) => {
       event.preventDefault();
       setErrorNodeId(null);
+      // [수정 V17.8] 노드 수정 시에도 이 노드 'ID'를 'active'로 설정
+      lastActiveNodeIdRef.current = node.id; 
       if (node.type === 'input') {
         setConsoleContent('⚠️ "시작" 노드는 수정할 수 없습니다.');
         return;
@@ -299,21 +326,24 @@ function FlowEditor() {
     },
     [setEditingNode] 
   );
-  // 'handleSave'
+  // 'handleSave' (V11.9.4와 동일 - 생략)
   const handleSave = (newData: object) => {
+    // ... (V11.9.4와 동일) ...
     if (!editingNode) return;
     setNodes((nds) =>
       nds.map((node) => (node.id === editingNode.id ? { ...node, data: newData } : node))
     );
     setEditingNode(null);
   };
-  // 'handleDeleteNode'
+  // 'handleDeleteNode' (V11.9.4와 동일 - 생략)
   const handleDeleteNode = (nodeId: string) => {
+    // ... (V11.9.4와 동일) ...
     setNodes((nds) => nds.filter((n) => n.id !== nodeId));
     setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId));
   }; 
-  // 'useEffect[handleNativeMessage]'
+  // 'useEffect[handleNativeMessage]' (V15.0과 동일 - 생략)
   useEffect(() => {
+    // ... (V15.0과 동일) ...
     console.log("[LOG] 🕸️ Web (V15.0): 네이티브 메시지 리스너 등록.");
     const handleNativeMessage = async (event: MessageEvent) => {
       console.log("[LOG] 🕸️ Web (V15.0): 네이티브로부터 메시지 수신! (Raw):", event.data);
@@ -330,8 +360,9 @@ function FlowEditor() {
     window.addEventListener('message', handleNativeMessage as EventListener);
     return () => window.removeEventListener('message', handleNativeMessage as EventListener);
   }, [setNodes, requestCodePreview]); 
-  // 'useEffect[debounceTimerRef]'
+  // 'useEffect[debounceTimerRef]' (V15.8과 동일 - 생략)
   useEffect(() => {
+    // ... (V15.8과 동일) ...
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
     }
@@ -346,8 +377,9 @@ function FlowEditor() {
   }, [nodes, edges, requestCodePreview]);
 
   
-  // 'visualNodes' (V17.1과 동일)
+  // 'visualNodes' (V17.1과 동일 - 생략)
   const visualNodes = useMemo(() => {
+    // ... (V17.1의 'visualNodes' 로직 전체) ...
     console.log("[LOG] 🕸️ Web (V17.1): 'visualNodes' (통합) 재계산 중...");
     const dataOutputs = new Map<string, string>();
     for (const node of nodes) { 
@@ -472,6 +504,8 @@ function FlowEditor() {
           nodeTypes={nodeTypes}
           onNodeContextMenu={onNodeContextMenu}
           onEdgeClick={onEdgeClick}
+          // [수정 V17.8] 'onNodeClick' 핸들러 등록
+          onNodeClick={onNodeClick}
           defaultViewport={initialViewport}
           fitView
           nodesDraggable={true}
