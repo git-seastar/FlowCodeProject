@@ -1,33 +1,39 @@
 /**
  * @file BodyInputNode.tsx
- * @description (신규 V18.0-Step8) 'RepeatNode'의 서브-캔버스 전용 시작 노드.
- * 'compiler.ts'가 서브-그래프 컴파일을 시작할 지점으로 사용합니다.
+ * @description (V20.0 - 스타일 리팩토링)
  */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';
-
-// 핸들 스타일 (InputNode와 동일)
-const handleStyle = { width: 10, height: 10 };
-const codeHandleStyle = { ...handleStyle, background: '#555' };
+import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
 
 export function BodyInputNode({ data }: NodeProps<{}>) {
+  const theme = NodeColors.repeat; // Repeat와 같은 계열
+
   return (
     <div style={{ 
-      background: '#f3e5f5', // RepeatNode와 동일한 보라색 계열
-      border: '1px solid #e1bee7', 
-      borderRadius: 5, 
-      padding: '10px 15px', 
+      ...NodeContainerStyle,
+      background: theme.bg,
+      borderColor: theme.border,
       width: 150 
     }}>
       <strong>반복문 본문 (Body) 시작</strong>
       
-      {/* 코드 흐름 (출력) */}
+      <p style={{ margin: '5px 0 0', color: theme.text, fontFamily: 'monospace', fontSize: '12px' }}>
+        (출력: loopIndex)
+      </p>
+      
       <Handle 
         type="source" 
         position={Position.Right} 
         id="code_out" 
-        style={codeHandleStyle} 
+        style={HandleStyles.code} 
+      />
+      <Handle 
+        type="source" 
+        position={Position.Bottom} 
+        id="data_out_1" 
+        style={HandleStyles.data} 
       />
     </div>
   );

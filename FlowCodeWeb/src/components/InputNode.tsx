@@ -1,31 +1,32 @@
 /**
  * @file InputNode.tsx
- * @description (V5.6 리팩토링) '시작' 노드. 
- * V4의 불필요한 data.label 표시 로직을 제거합니다.
+ * @description (V20.0 - 스타일 리팩토링)
  */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';
-
-// 핸들(연결점)의 공통 스타일
-const handleStyle = { width: 10, height: 10 };
-const codeHandleStyle = { ...handleStyle, background: '#555' }; // 코드 흐름은 회색
+import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
 
 export function InputNode({ data }: NodeProps<{ label: string }>) {
+  const theme = NodeColors.input;
+
   return (
-    <div style={{ background: '#f4f4f4', border: '1px solid #ccc', borderRadius: 5, padding: '10px 15px', width: 150 }}>
-      {/* (V5.6 수정) 
-        '시작' 노드는 특별한 data를 표시할 필요가 없습니다. 
-        data.label을 제거하여 V5 컴파일러와의 혼동을 방지합니다.
-      */}
-      <strong>시작</strong>
+    <div style={{
+      ...NodeContainerStyle,
+      background: theme.bg,
+      borderColor: theme.border,
+      width: 150 // InputNode는 조금 작게 유지
+    }}>
+      <div>
+        <strong>시작</strong>
+      </div>
       
       {/* 코드 흐름 (출력) */}
       <Handle 
         type="source" 
         position={Position.Right} 
         id="code_out" 
-        style={codeHandleStyle} 
+        style={HandleStyles.code} 
       />
     </div>
   );
