@@ -1,48 +1,25 @@
 /**
  * @file src/hooks/useFlowLogic.ts
- * @description (V19.0-Step3 - 훅 리팩토링 완성)
- * [버그 수정] V19.0-Step2에서 'App.tsx'와 'SubgraphEditor.tsx'가
- * 'useReactFlow'를 중복 호출하던 버그를 수정합니다.
- * [수정] 'useFlowLogic' 훅이 'useReactFlow'를 *유일하게* 호출하고,
- * 'getNode', 'toObject' 등을 반환 객체에 포함시켜 부모에게 전달합니다.
- * [수정] 'onConnect' 핸들러가 'getNode'를 다시 사용하도록 복원합니다.
+ * @description (V21.5 - 함수 오버라이드 버그 수정)
+ * [버그 수정] V21.0에서 누락되었던 'FunctionStartNode'의 매개변수
+ * 시각적 오버라이드 로직을 'visualNodes' 훅에 추가합니다.
+ * 이제 함수 내부에서 매개변수를 연결하면 즉시 변수명(예: 'n', 'a')으로 표시됩니다.
  */
 import { useState, useCallback, useMemo, useRef } from 'react';
-import {
-  useNodesState,
-  useEdgesState,
-  addEdge,
-  useReactFlow,
-} from 'reactflow';
+import { useNodesState, useEdgesState, addEdge, useReactFlow } from 'reactflow';
 import type { Node, Edge, Connection, XYPosition } from 'reactflow';
 
 type FlowContext = string;
 
-/**
- * React Flow의 모든 핵심 로직을 관리하는 커스텀 훅
- */
-export const useFlowLogic = (
-  initialNodes: Node[],
-  initialEdges: Edge[],
-  context: FlowContext
-) => {
-  // 1. 핵심 상태 관리 (Nodes, Edges)
+export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context: FlowContext) => {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
-
-  // 2. UI 상태 관리 (오류, 모달)
   const [errorNodeId, setErrorNodeId] = useState<string | null>(null);
   const [editingNode, setEditingNode] = useState<Node | null>(null); 
-
-  // 3. 지능형 자동 배치를 위한 Ref (V17.8)
   const lastActiveNodeIdRef = useRef<string | null>(null);
 
-  // 4. [수정 V19.0] React Flow 유틸리티 (훅 내부에서 *유일하게* 호출)
   const { screenToFlowPosition, getNode, panBy, toObject } = useReactFlow();
 
-  // --- 5. 핵심 핸들러 ---
-
-  // [수정 V19.0] 'onConnect' 핸들러 (getNode 복원)
   const onConnect = useCallback(
     (params: Edge | Connection) => {
       if (params.source === params.target) {
@@ -56,11 +33,22 @@ export const useFlowLogic = (
         return;
       }
 
-      // [복원 V19.0] V17.4 로직 (If/Repeat 예외 처리)
       const sourceNode = getNode(params.source!); 
-      
+      const targetNode = getNode(params.target!);
+
+      const isSourceFuncDef = sourceNode?.type === 'functionDefineNode';
+      const isTargetFuncDef = targetNode?.type === 'functionDefineNode';
+
       if (sourcePrefix === 'code') {
-        // [복원 V18.0] 서브-그래프가 적용된 노드들은 여러 출력 불가
+        if (isSourceFuncDef && !isTargetFuncDef) {
+          console.warn('⚠️ 함수 정의는 다른 함수 정의와만 연결할 수 있습니다.');
+          return;
+        }
+        if (!isSourceFuncDef && isTargetFuncDef) {
+          console.warn('⚠️ 함수 정의는 다른 함수 정의와만 연결할 수 있습니다.');
+          return;
+        }
+
         if (sourceNode?.type !== 'ifNode' && sourceNode?.type !== 'repeatNode') {
           const sourceHasConnection = edges.some(
             (e) => e.source === params.source && e.sourceHandle === params.sourceHandle
@@ -78,6 +66,7 @@ export const useFlowLogic = (
           return;
         }
       }
+      
       let flowType = 'codeFlow';
       let animated = false;
       let edgeStyle: React.CSSProperties = {}; 
@@ -86,7 +75,6 @@ export const useFlowLogic = (
         animated = true;
       }
       
-      // [복원 V17.4] 엣지 스타일링
       if (sourceNode?.type === 'repeatNode' && params.sourceHandle === 'code_out_body') {
         edgeStyle = { stroke: '#ff8c00', strokeWidth: 2.5 };
       }
@@ -103,34 +91,30 @@ export const useFlowLogic = (
       };
       setEdges((eds) => addEdge(newEdge, eds));
     },
-    [setEdges, edges, getNode] // [수정 V19.0] 'getNode' 의존성 복원
+    [setEdges, edges, getNode]
   );
 
-  // 'onEdgeClick' (V19.0-Step1과 동일)
   const onEdgeClick = useCallback(
     (_: React.MouseEvent, edge: Edge) => setEdges((eds) => eds.filter((e) => e.id !== edge.id)),
     [setEdges]
   );
 
-  // 'onNodeClick' (V19.0-Step1과 동일)
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
     lastActiveNodeIdRef.current = node.id;
   }, []); 
 
-  // 'onNodeContextMenu' (V19.0-Step1과 동일)
   const onNodeContextMenu = useCallback(
     (event: React.MouseEvent, node: Node) => {
       event.preventDefault();
       setErrorNodeId(null); 
       lastActiveNodeIdRef.current = node.id; 
       
-      if (node.type === 'input' || 
-          (context !== 'main' && (node.type === 'bodyInput'))) {
+      if (node.type === 'input' || (context !== 'main' && node.type === 'bodyInput')) {
         console.warn('⚠️ "시작" 노드는 수정할 수 없습니다.');
         return;
       }
 
-      if (node.type === 'ifNode' || node.type === 'repeatNode') {
+      if (node.type === 'ifNode' || node.type === 'repeatNode' || node.type === 'functionDefineNode') {
         return node; 
       }
       
@@ -140,21 +124,18 @@ export const useFlowLogic = (
     [context, setEditingNode]
   );
 
-  // 'addNode' (V19.0-Step1과 동일)
   const addNode = useCallback(
     (type: string, data: object) => {
-      // ... (V19.0-Step1과 동일) ...
       let nodeData = data;
       if (type === 'input' || type === 'bodyInput') nodeData = {}; 
+      
       let position: XYPosition;
       const panAmount = { x: 50, y: 100 }; 
       const lastNodeId = lastActiveNodeIdRef.current;
       const lastNode = lastNodeId ? getNode(lastNodeId) : null; 
+
       if (lastNode) {
-        position = { 
-          x: lastNode.position.x + panAmount.x, 
-          y: lastNode.position.y + panAmount.y 
-        };
+        position = { x: lastNode.position.x + panAmount.x, y: lastNode.position.y + panAmount.y };
       } else {
         if (context === 'main') {
           position = screenToFlowPosition({
@@ -185,60 +166,67 @@ export const useFlowLogic = (
     [context, screenToFlowPosition, setNodes, panBy, getNode]
   );
 
-  // 'handleSaveEditModal' (V19.0-Step1과 동일)
   const handleSaveEditModal = (newData: object) => {
     if (!editingNode) return;
-    setNodes((nds) =>
-      nds.map((node) => (node.id === editingNode.id ? { ...node, data: newData } : node))
-    );
+    setNodes((nds) => nds.map((node) => (node.id === editingNode.id ? { ...node, data: newData } : node)));
     setEditingNode(null);
   };
 
-  // 'handleDeleteNode' (V19.0-Step1과 동일)
   const handleDeleteNode = (nodeId: string) => {
     setNodes((nds) => nds.filter((n) => n.id !== nodeId));
     setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId));
   }; 
   
-  // 'visualNodes' (V19.0-Step1과 동일 - 생략)
+  // --- 시각적 오버라이드 계산 (V21.5 수정) ---
   const visualNodes = useMemo(() => {
-    // ... (V19.0-Step1의 'visualNodes' 로직 전체) ...
-    // [주석] V19.0: 'getNode'는 이 훅 스코프 내부에 있으므로
-    // 이 'useMemo'는 'App.tsx' 또는 'SubgraphEditor.tsx'에서
-    // 'getNode'를 전달받을 필요 없이 정상 작동합니다.
-    console.log(`[LOG] 🕸️ Web (V19.0) [${context}]: 'visualNodes' 재계산 중...`);
+    console.log(`[LOG] 🕸️ Web (V21.5) [${context}]: 'visualNodes' 재계산 중...`);
+    
+    // 1. Data Outputs Map (일반 노드)
     const dataOutputs = new Map<string, string>();
     for (const node of nodes) { 
-      if (node.type === 'variableNode' || node.type === 'arrayCreateNode') {
+      if (['variableNode', 'arrayCreateNode', 'assignNode'].includes(node.type || '')) {
         dataOutputs.set(node.id, node.data.varName || 'var');
       } else if (node.type === 'operationNode') {
         dataOutputs.set(node.id, node.data.outputVar || 'result');
-      } else if (node.type === 'assignNode') {
-        dataOutputs.set(node.id, node.data.varName || 'var');
-      }
-      else if (node.type === 'bodyInput') {
+      } else if (node.type === 'bodyInput') {
         dataOutputs.set(node.id, 'loopIndex');
+      } else if (['trueInput', 'falseInput'].includes(node.type || '')) {
+        dataOutputs.set(node.id, 'ifInput');
+      }
+      // [참고] functionStart는 핸들 이름에서 동적으로 파싱
+    }
+
+    // 2. Input Edges Map
+    const inputEdges = new Map<string, Edge>();
+    for (const edge of edges) {
+      if (edge.data?.flowType === 'dataFlow' && edge.target && edge.targetHandle) {
+        inputEdges.set(`${edge.target}/${edge.targetHandle}`, edge);
       }
     }
-    const dataConnections = new Map<string, string>();
-    const dataEdges = edges.filter(edge => edge.data?.flowType === 'dataFlow');
-    for (const edge of dataEdges) {
-      if (edge.target && edge.targetHandle) {
-        dataConnections.set(`${edge.target}/${edge.targetHandle}`, edge.source);
-      }
-    }
-    const resolveVisualInputs = (node: Node, template: string): { 
-      text: string, 
-      overridden: boolean 
-    } => {
+
+    // 3. Resolve Helper (V21.5: FunctionStartNode 핸들 파싱 추가)
+    const resolveVisualInputs = (node: Node, template: string): { text: string, overridden: boolean } => {
       let resolvedTemplate = template;
       let hasOverride = false;
       const placeholders = template.match(/input_\d+/g) || [];
+      
       for (const placeholder of placeholders) {
         const handleId = `data_in_${placeholder.split('_')[1]}`;
-        const sourceNodeId = dataConnections.get(`${node.id}/${handleId}`);
-        if (sourceNodeId) {
-          const varName = dataOutputs.get(sourceNodeId);
+        const edge = inputEdges.get(`${node.id}/${handleId}`);
+        
+        if (edge) {
+          let varName: string | undefined;
+          // [V21.5] 소스 노드가 FunctionStartNode인 경우 핸들에서 이름 추출
+          // (getNode를 사용할 수 없으므로 핸들 ID 패턴으로 추론)
+          // FunctionStartNode 핸들 ID 패턴: "data_out_paramName"
+          if (edge.sourceHandle?.startsWith('data_out_')) {
+             // "data_out_" (9글자) 제거
+             varName = edge.sourceHandle.substring(9); 
+          } else {
+             // 일반 노드는 맵에서 조회
+             varName = dataOutputs.get(edge.source);
+          }
+
           if (varName) {
             resolvedTemplate = resolvedTemplate.replace(placeholder, varName);
             hasOverride = true;
@@ -247,102 +235,56 @@ export const useFlowLogic = (
       }
       return { text: resolvedTemplate, overridden: hasOverride };
     };
+
+    // 4. Apply Overrides
     return nodes.map(node => {
       let visualOverride: string | null = null;
       const nodeType = node.type;
-      if (nodeType === 'variableNode' || 
-          nodeType === 'arrayCreateNode' || 
-          nodeType === 'printNode' || 
-          nodeType === 'repeatNode') {
-        const sourceNodeId = dataConnections.get(`${node.id}/data_in_1`);
-        if (sourceNodeId) {
-          const varName = dataOutputs.get(sourceNodeId);
-          if (varName) {
-            visualOverride = varName;
-          }
+      
+      // A. 단일 값 노드
+      if (['variableNode', 'arrayCreateNode', 'printNode', 'repeatNode'].includes(nodeType || '')) {
+        const edge = inputEdges.get(`${node.id}/data_in_1`);
+        if (edge) {
+           if (edge.sourceHandle?.startsWith('data_out_')) {
+              visualOverride = edge.sourceHandle.substring(9);
+           } else {
+              visualOverride = dataOutputs.get(edge.source) || null;
+           }
         }
-      } else if (nodeType === 'assignNode' ||
-                 nodeType === 'operationNode' || 
-                 nodeType === 'ifNode') {
-        const template = (
-          node.data.expression || 
-          node.data.condition ||  
-          node.data.value ||      
-          ''
-        );
+      } 
+      // B. 표현식 노드 (FunctionCallNode 포함)
+      else if (['assignNode', 'operationNode', 'ifNode', 'functionCallNode'].includes(nodeType || '')) {
+        const template = node.data.expression || node.data.condition || node.data.value || node.data.args || '';
         const { text, overridden } = resolveVisualInputs(node, template);
-        if (overridden) {
-          visualOverride = text;
-        }
+        if (overridden) visualOverride = text;
       }
+      // C. 배열 노드
       else if (nodeType === 'arrayPushNode') {
-        const arrTpl = node.data.arrayVar || 'input_1';
-        const valTpl = node.data.valueExpr || 'input_2';
-        const arr = resolveVisualInputs(node, arrTpl);
-        const val = resolveVisualInputs(node, valTpl);
-        if (arr.overridden || val.overridden) {
-          visualOverride = `${arr.text}.push(${val.text})`;
-        }
+        const arr = resolveVisualInputs(node, node.data.arrayVar || 'input_1');
+        const val = resolveVisualInputs(node, node.data.valueExpr || 'input_2');
+        if (arr.overridden || val.overridden) visualOverride = `${arr.text}.push(${val.text})`;
       }
       else if (nodeType === 'arraySetNode') {
-        const arrTpl = node.data.arrayVar || 'input_1';
-        const idxTpl = node.data.indexExpr || 'input_2';
-        const valTpl = node.data.valueExpr || 'input_3';
-        const arr = resolveVisualInputs(node, arrTpl);
-        const idx = resolveVisualInputs(node, idxTpl);
-        const val = resolveVisualInputs(node, valTpl);
-        if (arr.overridden || idx.overridden || val.overridden) {
-          visualOverride = `${arr.text}[${idx.text}] = ${val.text}`;
-        }
+        const arr = resolveVisualInputs(node, node.data.arrayVar || 'input_1');
+        const idx = resolveVisualInputs(node, node.data.indexExpr || 'input_2');
+        const val = resolveVisualInputs(node, node.data.valueExpr || 'input_3');
+        if (arr.overridden || idx.overridden || val.overridden) visualOverride = `${arr.text}[${idx.text}] = ${val.text}`;
       }
-      const errorStyle = node.id === errorNodeId 
-        ? { 
-            border: '2px solid #D32F2F', 
-            boxShadow: '0 0 10px rgba(211, 47, 47, 0.5)' 
-          } 
-        : undefined;
+
+      const errorStyle = node.id === errorNodeId ? { border: '2px solid #D32F2F', boxShadow: '0 0 10px rgba(211, 47, 47, 0.5)' } : undefined;
 
       return {
         ...node,
         style: errorStyle,
-        data: {
-          ...node.data,
-          _visualOverride: visualOverride,
-        },
+        data: { ...node.data, _visualOverride: visualOverride },
       };
     });
-  }, [nodes, edges, errorNodeId, getNode]); // [수정 V19.0] 'getNode' 의존성 추가
+  }, [nodes, edges, errorNodeId]);
 
-  // --- 7. 훅 반환 ---
   return {
-    nodes,
-    edges,
-    visualNodes, 
-    editingNode, 
-    errorNodeId, 
-    setErrorNodeId, 
-    setEditingNode,
-    setNodes,
-    setEdges,
-    
-    // [추가 V19.0-Step3] React Flow 유틸리티 반환
-    reactFlowUtils: {
-      getNode,
-      toObject,
-      panBy,
-      screenToFlowPosition,
-    },
-    
-    handlers: {
-      onNodesChange,
-      onEdgesChange,
-      onConnect,
-      onEdgeClick,
-      onNodeClick,
-      onNodeContextMenu,
-      addNode,
-      handleSaveEditModal,
-      handleDeleteNode,
-    }
+    nodes, edges, visualNodes, editingNode, errorNodeId, 
+    setErrorNodeId, setEditingNode, setNodes, setEdges,
+    reactFlowUtils: { getNode, toObject, panBy, screenToFlowPosition },
+    handlers: { onNodesChange, onEdgesChange, onConnect, onEdgeClick, onNodeClick, onNodeContextMenu, addNode, handleSaveEditModal, handleDeleteNode }
   };
 };
