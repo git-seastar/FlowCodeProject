@@ -1,21 +1,20 @@
 /**
  * @file FunctionStartNode.tsx
- * @description (V21.3 - 전체 코드) 함수 서브-캔버스 전용 시작 노드.
- * 부모(FunctionDefineNode)의 매개변수(params)를 받아,
- * 각 매개변수별로 데이터 출력 핸들을 하단에 동적으로 생성합니다.
+ * @description (V25.2 - 동적 핸들 갱신 추가)
+ * [버그 수정] 매개변수(params)가 변경되어 핸들 개수가 달라질 때,
+ * 'useUpdateNodeInternals'를 호출하여 React Flow가 이를 인식하고
+ * 엣지를 올바르게 렌더링하도록 수정합니다.
  */
-import React from 'react';
-import { Handle, Position } from 'reactflow';
+import React, { useEffect } from 'react'; // [수정] useEffect 추가
+import { Handle, Position, useUpdateNodeInternals } from 'reactflow'; // [수정] hook 추가
 import type { NodeProps } from 'reactflow';
 import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
 
-// [수정] interface export 추가
 export interface FunctionStartData {
-  params: string; // 예: "n" 또는 "a, b" (부모로부터 주입됨)
+  params: string; // 예: "n" 또는 "a, b"
 }
 
-export function FunctionStartNode({ data }: NodeProps<FunctionStartData>) {
-  // 콤마로 구분된 매개변수 파싱
+export function FunctionStartNode({ id, data }: NodeProps<FunctionStartData>) { // id prop 추가
   const paramsList = (data.params || '')
     .split(',')
     .map(p => p.trim())
@@ -23,12 +22,20 @@ export function FunctionStartNode({ data }: NodeProps<FunctionStartData>) {
 
   const theme = NodeColors.input;
 
+  // [수정 V25.2] 핸들 변경 알림 훅
+  const updateNodeInternals = useUpdateNodeInternals();
+
+  // params가 바뀌면 강제 업데이트
+  useEffect(() => {
+    updateNodeInternals(id);
+  }, [id, data.params, updateNodeInternals]);
+
   return (
     <div style={{
       ...NodeContainerStyle,
       background: theme.bg,
       borderColor: theme.border,
-      width: Math.max(180, paramsList.length * 50), // 매개변수가 많으면 노드 폭을 넓힘
+      width: Math.max(180, paramsList.length * 50),
       minHeight: '60px',
     }}>
       <div style={{ textAlign: 'center' }}>
@@ -38,7 +45,7 @@ export function FunctionStartNode({ data }: NodeProps<FunctionStartData>) {
         </p>
       </div>
       
-      {/* 코드 흐름 출력 (우측 Main) */}
+      {/* 코드 흐름 출력 */}
       <Handle 
         type="source" 
         position={Position.Right} 
@@ -46,9 +53,8 @@ export function FunctionStartNode({ data }: NodeProps<FunctionStartData>) {
         style={HandleStyles.code} 
       />
 
-      {/* [V21.2] 매개변수별 데이터 출력 핸들 (하단 배치) */}
+      {/* 매개변수별 데이터 출력 핸들 */}
       {paramsList.map((param, index) => {
-        // 핸들 위치 균등 분할 계산 (예: 2개면 33%, 66%)
         const leftPercent = (index + 1) * (100 / (paramsList.length + 1));
         
         return (
@@ -58,27 +64,25 @@ export function FunctionStartNode({ data }: NodeProps<FunctionStartData>) {
               position: 'absolute', 
               bottom: '-20px', 
               left: `${leftPercent}%`,
-              transform: 'translateX(-50%)', // 중앙 정렬 보정
+              transform: 'translateX(-50%)',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              width: '40px' // 라벨 영역 확보
+              width: '40px'
             }}
           >
-            {/* 핸들 */}
             <Handle
               type="source"
               position={Position.Bottom}
               id={`data_out_${param}`} 
               style={{ 
                 ...HandleStyles.data, 
-                position: 'relative', // div 내부 상대 위치
+                position: 'relative', 
                 transform: 'none',
                 left: 'auto',
                 bottom: 'auto'
               }}
             />
-            {/* 변수명 라벨 */}
             <span style={{ fontSize: '12px', color: '#333', marginTop: '2px', fontWeight: 'bold' }}>
               {param}
             </span>

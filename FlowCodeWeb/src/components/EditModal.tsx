@@ -1,9 +1,13 @@
 /**
  * @file EditModal.tsx
- * @description (V22.2 - Return 기본값 및 안내 문구 수정)
+ * @description (V25.0 - 배열 폼 연결 수정)
  */
 import React, { useState, useEffect } from 'react';
 import type { Node } from 'reactflow';
+import { VariableForm, AssignForm, OperationForm, PrintForm } from './forms/GeneralForms';
+import { IfForm, RepeatForm, FunctionDefineForm, FunctionCallForm, FunctionReturnForm } from './forms/ControlForms';
+// [수정] ArrayPush/SetForm 제거, ArrayModifyForm 추가
+import { ArrayCreateForm, ArrayGetForm, ArrayModifyForm } from './forms/ArrayForms';
 
 interface EditModalProps {
   node: Node | null;
@@ -33,82 +37,54 @@ export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
     }
   };
 
-  if (!node) {
-    return null;
-  }
+  const handleChange = (key: string, value: string) => {
+    setData((prev: any) => ({ ...prev, [key]: value }));
+  };
 
-  const renderForm = () => {
+  if (!node) return null;
+
+  const renderFormContent = () => {
     switch (node.type) {
-      case 'variableNode':
-        return (
-          <>
-            <label style={labelStyle}>변수명 (Variable Name):</label>
-            <input value={data.varName || ''} onChange={(e) => setData({ ...data, varName: e.target.value })} style={inputStyle} />
-            <label style={labelStyle}>값 (Value):</label>
-            <input value={data.value || ''} onChange={(e) => setData({ ...data, value: e.target.value })} style={inputStyle} placeholder="예: 10 또는 'Hello' (데이터 연결 시 무시됨)" />
-          </>
-        );
-      case 'assignNode':
-        return (
-          <>
-            <label style={labelStyle}>대상 변수명 (Target Variable):</label>
-            <input value={data.varName || ''} onChange={(e) => setData({ ...data, varName: e.target.value })} style={inputStyle} placeholder="예: myVar (이미 선언된 변수)" />
-            <label style={labelStyle}>할당할 표현식 (Expression):</label>
-            <input value={data.value || ''} onChange={(e) => setData({ ...data, value: e.target.value })} style={inputStyle} placeholder="예: myVar + 1 또는 input_1 (데이터 연결 시 무시됨)" />
-          </>
-        );
-      case 'operationNode':
-        return (
-          <>
-            <label style={labelStyle}>출력 변수명 (Output Var):</label>
-            <input value={data.outputVar || ''} onChange={(e) => setData({ ...data, outputVar: e.target.value })} style={inputStyle} placeholder="예: result" />
-            <label style={labelStyle}>표현식 (Expression):</label>
-            <input value={data.expression || ''} onChange={(e) => setData({ ...data, expression: e.target.value })} style={inputStyle} placeholder="예: input_1 + 10" />
-          </>
-        );
-      case 'printNode':
-        return (<><label style={labelStyle}>출력할 값 (Value):</label><input value={data.expression || ''} onChange={(e) => setData({ ...data, expression: e.target.value })} style={inputStyle} placeholder="예: 'Hello' 또는 123 (데이터 연결 시 이 값은 무시됨)" /></>);
-      case 'ifNode':
-        return (<><label style={labelStyle}>조건식 (Condition):</label><input value={data.condition || ''} onChange={(e) => setData({ ...data, condition: e.target.value })} style={inputStyle} placeholder="예: input_1 > 10" /></>);
-      case 'repeatNode':
-        return (<><label style={labelStyle}>반복 횟수 (Iterations):</label><input value={data.iterations || ''} onChange={(e) => setData({ ...data, iterations: e.target.value })} style={inputStyle} placeholder="예: 10 (데이터 연결 시 이 값은 무시됨)" /></>);
-      case 'arrayCreateNode':
-        return (<><label style={labelStyle}>배열 변수명 (Array Name):</label><input value={data.varName || ''} onChange={(e) => setData({ ...data, varName: e.target.value })} style={inputStyle} placeholder="예: myArr" /><label style={labelStyle}>초기값 (Initial Value):</label><input value={data.value || ''} onChange={(e) => setData({ ...data, value: e.target.value })} style={inputStyle} placeholder="예: [] 또는 [1, 2, 3] (데이터 연결 시 무시됨)" /></>);
-      case 'arrayPushNode':
-        return (<><label style={labelStyle}>대상 배열 (Array Variable):</label><input value={data.arrayVar || 'input_1'} onChange={(e) => setData({ ...data, arrayVar: e.target.value })} style={inputStyle} placeholder="예: input_1 (데이터 연결 시 무시됨)" /><label style={labelStyle}>추가할 값 (Value Expression):</label><input value={data.valueExpr || 'input_2'} onChange={(e) => setData({ ...data, valueExpr: e.target.value })} style={inputStyle} placeholder="예: input_2 또는 10 (데이터 연결 시 무시됨)" /></>);
-      case 'arraySetNode':
-        return (<><label style={labelStyle}>대상 배열 (Array Variable):</label><input value={data.arrayVar || 'input_1'} onChange={(e) => setData({ ...data, arrayVar: e.target.value })} style={inputStyle} placeholder="예: input_1 (데이터 연결 시 무시됨)" /><label style={labelStyle}>인덱스 (Index Expression):</label><input value={data.indexExpr || 'input_2'} onChange={(e) => setData({ ...data, indexExpr: e.target.value })} style={inputStyle} placeholder="예: input_2 또는 0 (데이터 연결 시 무시됨)" /><label style={labelStyle}>새 값 (Value Expression):</label><input value={data.valueExpr || 'input_3'} onChange={(e) => setData({ ...data, valueExpr: e.target.value })} style={inputStyle} placeholder="예: input_3 또는 100 (데이터 연결 시 무시됨)" /></>);
-      case 'functionDefineNode':
-        return (<><label style={labelStyle}>함수 이름 (Function Name):</label><input value={data.funcName || ''} onChange={(e) => setData({ ...data, funcName: e.target.value })} style={inputStyle} placeholder="예: myFunc" /><label style={labelStyle}>매개변수 (Parameters):</label><input value={data.params || ''} onChange={(e) => setData({ ...data, params: e.target.value })} style={inputStyle} placeholder="예: a, b (콤마로 구분)" /><p style={{ fontSize: '12px', color: '#666', marginTop: '-5px' }}>* 매개변수를 수정하면 내부 '함수 시작' 노드에 핸들이 자동 생성됩니다.</p></>);
-      case 'functionCallNode':
-        return (<><label style={labelStyle}>호출할 함수 이름:</label><input value={data.funcName || ''} onChange={(e) => setData({ ...data, funcName: e.target.value })} style={inputStyle} placeholder="예: myFunc" /><label style={labelStyle}>전달할 인자 (Arguments):</label><input value={data.args || ''} onChange={(e) => setData({ ...data, args: e.target.value })} style={inputStyle} placeholder="예: 10, 20 (콤마로 구분, input_1 사용 가능)" /><label style={labelStyle}>결과 저장 변수 (Output Var):</label><input value={data.outputVar || ''} onChange={(e) => setData({ ...data, outputVar: e.target.value })} style={inputStyle} placeholder="예: result (없으면 비워두기)" /></>);
-
-      // [수정 V22.2] 함수 반환 노드 폼
-      case 'functionReturnNode':
-        return (
-          <>
-            <label style={labelStyle}>반환할 값 (Return Value):</label>
-            <input
-              value={data.expression || ''}
-              onChange={(e) => setData({ ...data, expression: e.target.value })}
-              style={inputStyle}
-              // [수정] 안내 문구 변경
-              placeholder="예: input_1 (비워두면 아무것도 반환하지 않음)"
-            />
-          </>
-        );
+      case 'variableNode': return <VariableForm data={data} onChange={handleChange} />;
+      case 'assignNode':   return <AssignForm data={data} onChange={handleChange} />;
+      case 'operationNode':return <OperationForm data={data} onChange={handleChange} />;
+      case 'printNode':    return <PrintForm data={data} onChange={handleChange} />;
+      
+      case 'ifNode':       return <IfForm data={data} onChange={handleChange} />;
+      case 'repeatNode':   return <RepeatForm data={data} onChange={handleChange} />;
+      
+      case 'arrayCreateNode': return <ArrayCreateForm data={data} onChange={handleChange} />;
+      case 'arrayGetNode':    return <ArrayGetForm data={data} onChange={handleChange} />;
+      
+      // [수정 V25.0] 통합된 Modify 폼 사용
+      case 'arrayModifyNode': return <ArrayModifyForm data={data} onChange={handleChange} />;
+      
+      case 'functionDefineNode': return <FunctionDefineForm data={data} onChange={handleChange} />;
+      case 'functionCallNode':   return <FunctionCallForm data={data} onChange={handleChange} />;
+      case 'functionReturnNode': return <FunctionReturnForm data={data} onChange={handleChange} />;
         
       default:
-        return <p>이 노드는 편집할 수 없습니다.</p>;
+        return <p style={{ color: '#666' }}>이 노드는 편집할 수 없습니다.</p>;
     }
   };
 
   return (
-    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
-      <div style={{ background: 'white', padding: '20px', borderRadius: '8px', width: '300px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}>
-        <h3 style={{ marginTop: 0 }}>노드 수정</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>{renderForm()}</div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
+    <div style={{
+      position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000,
+    }}>
+      <div style={{
+        background: 'white', padding: '20px', borderRadius: '8px', width: '300px',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+      }}>
+        <h3 style={{ marginTop: 0, marginBottom: '15px', borderBottom: '1px solid #eee', paddingBottom: '10px' }}>
+          노드 수정 ({node.type})
+        </h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+          {renderFormContent()}
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', paddingTop: '10px', borderTop: '1px solid #eee' }}>
           <button onClick={handleDelete} style={{ padding: '8px 16px', cursor: 'pointer', background: '#dc3545', color: 'white', border: 'none', borderRadius: '4px' }}>삭제</button>
           <div>
             <button onClick={onClose} style={{ marginRight: '10px', padding: '8px 16px', cursor: 'pointer' }}>취소</button>
@@ -119,6 +95,3 @@ export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
     </div>
   );
 }
-
-const labelStyle: React.CSSProperties = { marginTop: '10px', display: 'block', fontSize: '12px', fontWeight: 'bold', color: '#333' };
-const inputStyle: React.CSSProperties = { width: '100%', padding: '8px', boxSizing: 'border-box', borderRadius: '4px', border: '1px solid #ccc', fontSize: '14px', fontFamily: 'monospace' };

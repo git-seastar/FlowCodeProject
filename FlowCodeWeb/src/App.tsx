@@ -1,38 +1,40 @@
 /**
- * @file App.tsx
- * @description (V22.0 - 함수 반환 지원)
- * [추가] 'FunctionReturnNode'를 import하고 'nodeTypes'에 등록합니다.
+ * @file src/App.tsx
+ * @description (V25.4 - 탭 자동 전환 및 출력 개선)
+ * [수정] 'handleRunCode' 호출 시 '출력' 탭으로 자동 전환되도록 수정합니다.
+ * [수정] 'executeJavaScriptCode'에서 결과를 'JSON.stringify'로 변환하여
+ * 배열이나 객체의 구조가 잘 보이도록 개선합니다.
  */
-
-import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+// ... (imports 동일) ...
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import ReactFlow, { Controls, Background, ReactFlowProvider } from 'reactflow';
 import type { Node, Edge } from 'reactflow';
 import 'reactflow/dist/style.css'; 
 
 import { BottomPanel } from './components/BottomPanel';
+import { EditModal } from './components/EditModal';
+import { SubgraphEditor } from './components/SubgraphEditor';
+import { generateJavaScriptCode } from './compiler'; 
+import { useFlowLogic } from './hooks/useFlowLogic';
+
+// --- 노드 타입 Import (V24.3과 동일) ---
 import { VariableNode } from './components/VariableNode';
 import { PrintNode } from './components/PrintNode';
 import { OperationNode } from './components/OperationNode';
 import { InputNode } from './components/InputNode';
-import { EditModal } from './components/EditModal';
 import { IfNode } from './components/IfNode'; 
 import { RepeatNode } from './components/RepeatNode';
 import { AssignNode } from './components/AssignNode';
-import { ArrayPushNode } from './components/ArrayPushNode';
-import { ArraySetNode } from './components/ArraySetNode';
 import { ArrayCreateNode } from './components/ArrayCreateNode';
-import { SubgraphEditor } from './components/SubgraphEditor';
+import { ArrayGetNode } from './components/ArrayGetNode';
+import { ArrayModifyNode } from './components/ArrayModifyNode';
 import { BodyInputNode } from './components/BodyInputNode';
 import { TrueInputNode } from './components/TrueInputNode';
 import { FalseInputNode } from './components/FalseInputNode';
 import { FunctionDefineNode } from './components/FunctionDefineNode';
 import { FunctionCallNode } from './components/FunctionCallNode';
 import { FunctionStartNode } from './components/FunctionStartNode';
-// [추가 V22.0] 함수 반환 노드 import
 import { FunctionReturnNode } from './components/FunctionReturnNode';
-
-import { generateJavaScriptCode } from './compiler'; 
-import { useFlowLogic } from './hooks/useFlowLogic';
 
 const initialFlow = JSON.parse(localStorage.getItem('flowcode_save') || 'null');
 const initialNodes = initialFlow?.nodes || [];
@@ -40,27 +42,14 @@ const initialEdges = initialFlow?.edges || [];
 const initialViewport: Viewport = initialFlow?.viewport || { x: 0, y: 0, zoom: 1 };
 
 const nodeTypes = {
-  input: InputNode,
-  variableNode: VariableNode,
-  assignNode: AssignNode,
-  printNode: PrintNode,
-  operationNode: OperationNode, 
-  ifNode: IfNode,
-  repeatNode: RepeatNode,
-  arrayPushNode: ArrayPushNode,
-  arraySetNode: ArraySetNode,
-  arrayCreateNode: ArrayCreateNode,
-  bodyInput: BodyInputNode,
-  trueInput: TrueInputNode,
-  falseInput: FalseInputNode,
-  functionDefineNode: FunctionDefineNode,
-  functionCallNode: FunctionCallNode,
-  functionStart: FunctionStartNode,
-  // [추가 V22.0] 함수 반환 노드 등록
-  functionReturnNode: FunctionReturnNode,
+  input: InputNode, variableNode: VariableNode, assignNode: AssignNode, printNode: PrintNode,
+  operationNode: OperationNode, ifNode: IfNode, repeatNode: RepeatNode,
+  arrayCreateNode: ArrayCreateNode, arrayGetNode: ArrayGetNode, arrayModifyNode: ArrayModifyNode,
+  bodyInput: BodyInputNode, trueInput: TrueInputNode, falseInput: FalseInputNode,
+  functionDefineNode: FunctionDefineNode, functionCallNode: FunctionCallNode,
+  functionStart: FunctionStartNode, functionReturnNode: FunctionReturnNode,
 };
 
-// (이하 코드는 V21.0과 동일 - 생략)
 const parseErrorMessage = (message: string) => { 
   let clean = message;
   const nM = message.match(/\[NODE_ID:(.*?)\]/);
@@ -69,17 +58,40 @@ const parseErrorMessage = (message: string) => {
   if (cM) clean = clean.replace(cM[0], '');
   return { nodeId: nM ? nM[1] : null, cleanMessage: clean.trim() };
 };
-const getFriendlyErrorMessage = (code: string | null, cleanMessage: string) => cleanMessage;
-const executeJavaScriptCode = (code: string) => Promise.resolve(''); 
+
+// [수정 V25.4] JSON.stringify로 출력 개선
+const executeJavaScriptCode = (code: string): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    try {
+      const __output: any[] = [];
+      const func = new Function('__output', code);
+      func(__output); 
+      
+      // 객체나 배열은 보기 좋게 문자열로 변환
+      const outputString = __output.map(item => {
+        if (typeof item === 'object' && item !== null) {
+          return JSON.stringify(item);
+        }
+        return String(item);
+      }).join('\n');
+      
+      resolve(outputString);
+    } catch (err: any) { reject(err); }
+  });
+};
 
 function FlowEditor() {
   const [editingSubgraphNodeId, setEditingSubgraphNodeId] = useState<string | null>(null);
   const [consoleContent, setConsoleContent] = useState<string>('// "실행" 버튼을 눌러주세요.');
+  // [추가 V25.4] 탭 상태를 App.tsx로 올림
+  const [activeTab, setActiveTab] = useState('nodes');
+
   const debounceTimerRef = useRef<number | null>(null);
 
   const { nodes, edges, visualNodes, editingNode, setErrorNodeId, setEditingNode, setNodes, handlers, reactFlowUtils } = useFlowLogic(initialNodes, initialEdges, 'main');
 
   const handleRunCode = async () => { 
+    setActiveTab('output'); // [추가 V25.4] 실행 시 탭 강제 전환
     setConsoleContent('컴파일 중...');
     try {
       setErrorNodeId(null); 
@@ -149,7 +161,15 @@ function FlowEditor() {
           <Controls /><Background />
         </ReactFlow>
       </div>
-      <BottomPanel onAddNode={handlers.addNode} onRunCode={handleRunCode} onSaveCode={handleSaveCode} consoleOutput={consoleContent} />
+      <BottomPanel 
+        onAddNode={handlers.addNode} 
+        onRunCode={handleRunCode} 
+        onSaveCode={handleSaveCode} 
+        consoleOutput={consoleContent} 
+        // [추가 V25.4] 탭 상태 전달
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+      />
       <EditModal node={editingNode} onSave={handlers.handleSaveEditModal} onClose={() => setEditingNode(null)} onDelete={handlers.handleDeleteNode} />
       {editingSubgraphNodeId && (
         <SubgraphEditor

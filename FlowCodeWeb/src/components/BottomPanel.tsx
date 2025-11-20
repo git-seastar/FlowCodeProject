@@ -1,26 +1,29 @@
 /**
- * @file BottomPanel.tsx
- * @description (V18.0-Step3 - 서브-캔버스)
- * [수정] 'NodeList' 컴포넌트에 'context="main"' prop을 전달하여,
- * 메인 캔버스용 노드 리스트임을 명시합니다.
+ * @file src/components/BottomPanel.tsx
+ * @description (V25.4 - 탭 제어 및 출력 개선)
+ * [수정] 'activeTab' 상태를 props로 받아, 부모가 탭을 제어할 수 있게 합니다.
+ * [수정] 실행 결과 출력 시 'JSON.stringify'를 사용하여 배열이 더 잘 보이게 합니다.
  */
-import React, { useState } from 'react';
+import React from 'react'; // useState 제거
 import { NodeList } from './NodeList';
-import { formatCode, highlightCode } from '../utils/codeFormatter';
+import { formatCode, highlightCode, addLineNumbers } from '../utils/codeFormatter';
 
-// --- Props 정의 (변경 없음) ---
 interface BottomPanelProps {
   consoleOutput: string; 
   onRunCode: () => void;     
   onSaveCode: () => void;    
   onAddNode: (nodeType: string, data: object) => void;
+  // [추가 V25.4] 탭 제어권 부모로 이동
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
 }
 
-export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }: BottomPanelProps) {
-  const [activeTab, setActiveTab] = useState('nodes');
+export function BottomPanel({ 
+  consoleOutput, onRunCode, onSaveCode, onAddNode, 
+  activeTab, setActiveTab 
+}: BottomPanelProps) {
 
   const tabButtonStyle = (tabName: string) => ({
-    // ... (V17.5와 동일) ...
     flex: 1,
     padding: '10px',
     border: 'none',
@@ -31,10 +34,9 @@ export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }:
     cursor: 'pointer',
   });
 
-  // 'renderContent' 헬퍼 (V17.6과 동일 - 생략)
   const renderContent = () => {
-    // ... (V17.6과 동일) ...
     const content = consoleOutput || '// "실행" 버튼을 눌러주세요.';
+    
     if (content.startsWith('✅') || content.startsWith('🚨') || content.startsWith('컴파일') || content.startsWith('예측')) {
       return (
         <div style={{ 
@@ -46,23 +48,21 @@ export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }:
         </div>
       );
     }
+
     const formatted = formatCode(content);
     const highlighted = highlightCode(formatted);
+    const withLineNumbers = addLineNumbers(highlighted);
+
     return (
       <div 
-        style={{ 
-          fontFamily: 'Consolas, "Courier New", monospace', 
-          lineHeight: '1.5',
-          whiteSpace: 'pre-wrap'
-        }}
-        dangerouslySetInnerHTML={{ __html: highlighted }} 
+        style={{ fontFamily: 'Consolas, "Courier New", monospace', lineHeight: '1.5' }}
+        dangerouslySetInnerHTML={{ __html: withLineNumbers }} 
       />
     );
   };
 
   return (
     <div style={{ height: '250px', borderTop: '1px solid #ccc', display: 'flex', flexDirection: 'column' }}>
-      {/* 1. 탭 버튼 영역 */}
       <div style={{ display: 'flex', borderBottom: '1px solid #ccc' }}>
         <button style={tabButtonStyle('nodes')} onClick={() => setActiveTab('nodes')}>
           노드 추가
@@ -72,12 +72,9 @@ export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }:
         </button>
       </div>
       
-      {/* 2. 탭 콘텐츠 영역 */}
       <div style={{ flex: 1, overflowY: 'auto', background: '#f0f0f0' }}>
-        {/* [수정 V18.0] 'context' prop 전달 */}
         {activeTab === 'nodes' && <NodeList onAddNode={onAddNode} context="main" />}
         
-        {/* '출력 (콘솔)' 탭 (V17.5와 동일) */}
         {activeTab === 'output' && (
           <div style={{ padding: '10px' }}>
             <div style={{ 
@@ -104,8 +101,7 @@ export function BottomPanel({ consoleOutput, onRunCode, onSaveCode, onAddNode }:
               </button>
               <button 
                 onClick={onSaveCode} 
-                style={{ flex: 1, padding: '10px', fontSize: '16px', background: '#6c757d', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}
-              >
+                style={{ flex: 1, padding: '10px', fontSize: '16px', background: '#6c757d', color: 'white', border: 'none', borderRadius: '4px' }}>
                 💾 저장
               </button>
             </div>
