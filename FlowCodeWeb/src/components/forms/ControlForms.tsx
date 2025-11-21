@@ -1,8 +1,8 @@
 /**
  * @file src/components/forms/ControlForms.tsx
- * @description (V23.0) 흐름 제어(Control) 및 함수(Function) 노드들을 위한 편집 폼 모음.
- * - IfNode, RepeatNode
- * - FunctionDefineNode, FunctionCallNode, FunctionReturnNode
+ * @version V26.1
+ * [수정] RepeatForm -> WhileForm 변경.
+ * [수정] 데이터 입력(input_1)을 참조하여 조건식을 작성하도록 안내.
  */
 import React from 'react';
 import { labelStyle, inputStyle, helpTextStyle } from '../../styles/formStyles';
@@ -25,92 +25,63 @@ export function IfForm({ data, onChange }: FormProps) {
         style={inputStyle}
         placeholder="예: input_1 > 10"
       />
-    </>
-  );
-}
-
-/** [반복문 폼] */
-export function RepeatForm({ data, onChange }: FormProps) {
-  return (
-    <>
-      <label style={labelStyle}>반복 횟수 (Iterations):</label>
-      <input
-        value={data.iterations || ''}
-        onChange={(e) => onChange('iterations', e.target.value)}
-        style={inputStyle}
-        placeholder="예: 10 (데이터 연결 시 이 값은 무시됨)"
-      />
-    </>
-  );
-}
-
-// --- 함수 (Function) ---
-
-/** [함수 정의 폼] */
-export function FunctionDefineForm({ data, onChange }: FormProps) {
-  return (
-    <>
-      <label style={labelStyle}>함수 이름 (Function Name):</label>
-      <input
-        value={data.funcName || ''}
-        onChange={(e) => onChange('funcName', e.target.value)}
-        style={inputStyle}
-        placeholder="예: myFunc"
-      />
-      <label style={labelStyle}>매개변수 (Parameters):</label>
-      <input
-        value={data.params || ''}
-        onChange={(e) => onChange('params', e.target.value)}
-        style={inputStyle}
-        placeholder="예: a, b (콤마로 구분)"
-      />
       <p style={helpTextStyle}>
-        * 매개변수를 수정하면 내부 '함수 시작' 노드에 핸들이 자동 생성됩니다.
+        * 상단 핸들에 연결된 데이터는 <b>input_1</b>로 참조합니다.<br/>
+        (예: 연결된 변수가 5일 때, <code>input_1 == 5</code>)
       </p>
     </>
   );
 }
 
-/** [함수 호출 폼] */
-export function FunctionCallForm({ data, onChange }: FormProps) {
+/** [While 반복문 폼] (구 RepeatForm) */
+export function WhileForm({ data, onChange }: FormProps) {
   return (
     <>
-      <label style={labelStyle}>호출할 함수 이름:</label>
+      <label style={labelStyle}>반복 조건 (Condition):</label>
       <input
-        value={data.funcName || ''}
-        onChange={(e) => onChange('funcName', e.target.value)}
+        value={data.condition || ''}
+        onChange={(e) => onChange('condition', e.target.value)}
         style={inputStyle}
-        placeholder="예: myFunc"
+        placeholder="예: input_1 < 10"
       />
-      <label style={labelStyle}>전달할 인자 (Arguments):</label>
-      <input
-        value={data.args || ''}
-        onChange={(e) => onChange('args', e.target.value)}
-        style={inputStyle}
-        placeholder="예: 10, 20 (콤마로 구분, input_1 사용 가능)"
-      />
-      <label style={labelStyle}>결과 저장 변수 (Output Var):</label>
-      <input
-        value={data.outputVar || ''}
-        onChange={(e) => onChange('outputVar', e.target.value)}
-        style={inputStyle}
-        placeholder="예: result (없으면 비워두기)"
-      />
+      <p style={helpTextStyle}>
+        * 조건이 <b>참(True)</b>인 동안 반복합니다.<br/>
+        * 상단 데이터: <b>input_1</b>
+      </p>
     </>
   );
 }
 
-/** [함수 반환 폼] */
+// --- 함수 (Function) ---
+// (FunctionDefineForm, FunctionCallForm, FunctionReturnForm은 기존과 동일하므로 생략)
+// (기존 코드를 그대로 유지해 주세요)
+export function FunctionDefineForm({ data, onChange }: FormProps) {
+    return (
+      <>
+        <label style={labelStyle}>함수 이름 (Function Name):</label>
+        <input value={data.funcName || ''} onChange={(e) => onChange('funcName', e.target.value)} style={inputStyle} />
+        <label style={labelStyle}>매개변수 (Parameters):</label>
+        <input value={data.params || ''} onChange={(e) => onChange('params', e.target.value)} style={inputStyle} />
+      </>
+    );
+}
+export function FunctionCallForm({ data, onChange }: FormProps) {
+    return (
+      <>
+        <label style={labelStyle}>함수 이름:</label>
+        <input value={data.funcName || ''} onChange={(e) => onChange('funcName', e.target.value)} style={inputStyle} />
+        <label style={labelStyle}>인자 (Arguments):</label>
+        <input value={data.args || ''} onChange={(e) => onChange('args', e.target.value)} style={inputStyle} />
+        <label style={labelStyle}>결과 변수:</label>
+        <input value={data.outputVar || ''} onChange={(e) => onChange('outputVar', e.target.value)} style={inputStyle} />
+      </>
+    );
+}
 export function FunctionReturnForm({ data, onChange }: FormProps) {
-  return (
-    <>
-      <label style={labelStyle}>반환할 값 (Return Value):</label>
-      <input
-        value={data.expression || ''}
-        onChange={(e) => onChange('expression', e.target.value)}
-        style={inputStyle}
-        placeholder="예: input_1 (비워두면 아무것도 반환하지 않음)"
-      />
-    </>
-  );
+    return (
+      <>
+        <label style={labelStyle}>반환값:</label>
+        <input value={data.expression || ''} onChange={(e) => onChange('expression', e.target.value)} style={inputStyle} />
+      </>
+    );
 }

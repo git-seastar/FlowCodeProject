@@ -1,12 +1,13 @@
 /**
  * @file EditModal.tsx
- * @description (V25.0 - 배열 폼 연결 수정)
+ * @version V26.1
+ * [수정] repeatNode -> whileNode로 변경 및 WhileForm 연결.
  */
 import React, { useState, useEffect } from 'react';
 import type { Node } from 'reactflow';
 import { VariableForm, AssignForm, OperationForm, PrintForm } from './forms/GeneralForms';
-import { IfForm, RepeatForm, FunctionDefineForm, FunctionCallForm, FunctionReturnForm } from './forms/ControlForms';
-// [수정] ArrayPush/SetForm 제거, ArrayModifyForm 추가
+// [수정] WhileForm import
+import { IfForm, WhileForm, FunctionDefineForm, FunctionCallForm, FunctionReturnForm } from './forms/ControlForms';
 import { ArrayCreateForm, ArrayGetForm, ArrayModifyForm } from './forms/ArrayForms';
 
 interface EditModalProps {
@@ -25,21 +26,9 @@ export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
     }
   }, [node]);
 
-  const handleSave = () => {
-    onSave(data);
-    onClose();
-  };
-
-  const handleDelete = () => {
-    if (node) {
-      onDelete(node.id); 
-      onClose();
-    }
-  };
-
-  const handleChange = (key: string, value: string) => {
-    setData((prev: any) => ({ ...prev, [key]: value }));
-  };
+  const handleSave = () => { onSave(data); onClose(); };
+  const handleDelete = () => { if (node) { onDelete(node.id); onClose(); } };
+  const handleChange = (key: string, value: string) => { setData((prev: any) => ({ ...prev, [key]: value })); };
 
   if (!node) return null;
 
@@ -51,12 +40,11 @@ export function EditModal({ node, onSave, onClose, onDelete }: EditModalProps) {
       case 'printNode':    return <PrintForm data={data} onChange={handleChange} />;
       
       case 'ifNode':       return <IfForm data={data} onChange={handleChange} />;
-      case 'repeatNode':   return <RepeatForm data={data} onChange={handleChange} />;
+      // [수정] repeatNode -> whileNode, RepeatForm -> WhileForm
+      case 'whileNode':    return <WhileForm data={data} onChange={handleChange} />;
       
       case 'arrayCreateNode': return <ArrayCreateForm data={data} onChange={handleChange} />;
       case 'arrayGetNode':    return <ArrayGetForm data={data} onChange={handleChange} />;
-      
-      // [수정 V25.0] 통합된 Modify 폼 사용
       case 'arrayModifyNode': return <ArrayModifyForm data={data} onChange={handleChange} />;
       
       case 'functionDefineNode': return <FunctionDefineForm data={data} onChange={handleChange} />;
