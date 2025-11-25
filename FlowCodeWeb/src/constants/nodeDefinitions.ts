@@ -1,17 +1,18 @@
 /**
  * @file src/constants/nodeDefinitions.ts
- * @version V28.1-Context-Fix
- * @description [수정] FunctionReturnNode는 오직 함수 내부(functionDefineNode)에서만 보이도록 제한.
+ * @version V28.3-Hide-Array
+ * @description [설정 수정] 배열(Array) 카테고리를 메뉴에서 숨김 처리.
+ * (기능은 유지되지만, 사용자가 새로 추가할 수는 없음)
  */
 export type NodeDefinition = { type: string; label: string; color: string; contexts: string[]; defaultData: object; };
 export interface NodeCategory { title: string; items: NodeDefinition[]; }
 
 export const NODE_CATEGORIES: NodeCategory[] = [
-  // ... (흐름, 제어/반복, 변수/연산 카테고리는 동일 - 생략) ...
   {
     title: '흐름 (Flow)',
     items: [
       { type: 'input', label: '시작', color: 'gray', contexts: ['main'], defaultData: {} },
+      { type: 'functionStart', label: '함수 시작', color: 'gray', contexts: ['functionDefineNode'], defaultData: { params: '' } },
       { type: 'joinNode', label: '합류 (Join)', color: 'yellow', contexts: ['all'], defaultData: {} },
       { type: 'breakNode', label: '탈출 (Break)', color: 'purple', contexts: ['all'], defaultData: {} },
     ],
@@ -34,22 +35,12 @@ export const NODE_CATEGORIES: NodeCategory[] = [
   {
     title: '함수',
     items: [
-      // 함수 정의는 메인에서만 가능
       { type: 'functionDefineNode', label: '함수 정의', color: 'teal', contexts: ['main'], defaultData: { funcName: 'myFunc', params: 'n' } },
-      // 함수 호출은 어디서나 가능
       { type: 'functionCallNode', label: '함수 호출', color: 'teal', contexts: ['all'], defaultData: { funcName: 'myFunc', args: 'input_1', outputVar: 'result' } },
-      
-      // [수정] 함수 반환은 오직 '함수 정의 내부'에서만 가능! ('all' -> 'functionDefineNode')
-      { 
-        type: 'functionReturnNode', 
-        label: '반환 (Return)', 
-        color: 'teal', 
-        contexts: ['functionDefineNode'], // <--- 여기가 핵심 수정 사항
-        defaultData: { expression: '' } 
-      },
+      { type: 'functionReturnNode', label: '반환 (Return)', color: 'teal', contexts: ['functionDefineNode'], defaultData: { expression: '' } },
     ],
   },
-  // ... (배열, 입출력 카테고리 동일 - 생략) ...
+  /* [비활성화] 배열 기능 잠시 숨김
   {
     title: '배열',
     items: [
@@ -58,6 +49,7 @@ export const NODE_CATEGORIES: NodeCategory[] = [
       { type: 'arrayModifyNode', label: '요소 수정', color: 'teal', contexts: ['all'], defaultData: { action: 'push', arrayVar: 'input_1', valueExpr: 'input_2' } },
     ],
   },
+  */
   {
     title: '입출력',
     items: [

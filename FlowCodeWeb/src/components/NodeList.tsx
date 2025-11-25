@@ -1,8 +1,7 @@
 /**
  * @file src/components/NodeList.tsx
- * @version V28.2-Context-Filter-Fix
- * @description [Bug Fix] nodeDefinitions의 'contexts' 설정을 무시하던 문제 해결.
- * - 현재 context('main' 또는 'functionDefineNode')에 맞는 노드만 필터링하여 표시.
+ * @version V28.0-Fix-Filter
+ * @description [Fix] context에 따라 노드 목록을 필터링하는 로직 복구.
  */
 import React from 'react';
 import { NODE_CATEGORIES } from '../constants/nodeDefinitions';
@@ -10,7 +9,7 @@ import { categoryTitleStyle, firstCategoryTitleStyle, getNodeListButtonStyle } f
 
 interface NodeListProps {
   onAddNode: (nodeType: string, data: object) => void;
-  context?: string; // 기본값 'main', 함수 내부면 'functionDefineNode'
+  context?: string; 
 }
 
 export function NodeList({ onAddNode, context = 'main' }: NodeListProps) {
@@ -19,12 +18,11 @@ export function NodeList({ onAddNode, context = 'main' }: NodeListProps) {
       <p style={{ marginTop: 0, color: '#555' }}>추가할 노드를 탭하세요.</p>
       
       {NODE_CATEGORIES.map((category, index) => {
-        // [핵심 수정] 컨텍스트에 맞는 아이템만 필터링
+        // [핵심] 현재 컨텍스트에 맞는 노드만 보여주기
         const filteredItems = category.items.filter(item => 
           item.contexts.includes('all') || item.contexts.includes(context)
         );
 
-        // 보여줄 아이템이 없으면 카테고리 자체를 숨김
         if (filteredItems.length === 0) return null;
 
         return (
