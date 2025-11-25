@@ -1,10 +1,9 @@
 /**
  * @file src/hooks/useFlowLogic.ts
- * @description (V25.5 - 오버라이드 우선순위 수정)
- * [버그 수정] 'ArrayCreateNode' 등의 출력 핸들('data_out_1')이
- * 함수 매개변수 로직에 의해 '1'이라는 변수명으로 잘못 파싱되는 문제를 수정합니다.
- * [수정] 시각적 오버라이드 계산 시, 'dataOutputs' 맵(등록된 변수명)을
- * 먼저 확인하고, 없을 경우에만 핸들 이름 파싱을 시도하도록 우선순위를 변경합니다.
+ * @description (V25.6 - 함수 오버라이드 버그 수정)
+ * [버그 수정] 'functionCallNode'의 결과 변수(outputVar)가 'dataOutputs' 맵에
+ * 등록되지 않아, 함수 호출 결과를 다른 노드에 연결해도 시각적 오버라이드가
+ * 작동하지 않던 문제를 수정합니다.
  */
 import { useState, useCallback, useMemo, useRef } from 'react';
 import { useNodesState, useEdgesState, addEdge, useReactFlow } from 'reactflow';
@@ -74,6 +73,7 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
 
   const onEdgeClick = useCallback((_: React.MouseEvent, edge: Edge) => setEdges((eds) => eds.filter((e) => e.id !== edge.id)), [setEdges]);
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => { lastActiveNodeIdRef.current = node.id; }, []); 
+
   const onNodeContextMenu = useCallback((event: React.MouseEvent, node: Node) => {
       event.preventDefault(); setErrorNodeId(null); lastActiveNodeIdRef.current = node.id; 
       if (node.type === 'input' || (context !== 'main' && node.type === 'bodyInput')) return;
@@ -113,6 +113,10 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
       } else if (node.type === 'arrayGetNode') {
         dataOutputs.set(node.id, node.data.outputVar || 'result');
       }
+      // [추가 V25.6] 함수 호출 노드의 출력 변수 등록
+      else if (node.type === 'functionCallNode') {
+        dataOutputs.set(node.id, node.data.outputVar || 'result');
+      }
     }
 
     const inputEdges = new Map<string, Edge>();
@@ -131,18 +135,12 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
         const edge = inputEdges.get(`${node.id}/${handleId}`);
         if (edge) {
           let varName: string | undefined;
-          
-          // [수정 V25.5] 1. dataOutputs(등록된 변수명)를 우선 확인
           const mappedVarName = dataOutputs.get(edge.source);
-          
           if (mappedVarName) {
              varName = mappedVarName;
-          } 
-          // [수정 V25.5] 2. 맵에 없을 때만(함수 매개변수 등) 핸들 이름 파싱
-          else if (edge.sourceHandle?.startsWith('data_out_') && edge.sourceHandle.length > 9) {
+          } else if (edge.sourceHandle?.startsWith('data_out_') && edge.sourceHandle.length > 9) {
              varName = edge.sourceHandle.replace('data_out_', '');
           }
-
           if (varName) {
             resolvedTemplate = resolvedTemplate.replace(placeholder, varName);
             hasOverride = true;
@@ -156,7 +154,6 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
       let visualOverride: string | null = null;
       const nodeType = node.type;
       
-      // A. ArrayCreateNode
       if (nodeType === 'arrayCreateNode') {
         const count = node.data.inputCount || 0;
         if (count > 0) {
@@ -165,7 +162,6 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
             const edge = inputEdges.get(`${node.id}/data_in_${i}`);
             let val = 'undefined'; 
             if (edge) {
-               // [수정 V25.5] 우선순위 적용
                const mappedVarName = dataOutputs.get(edge.source);
                if (mappedVarName) {
                   val = mappedVarName;
@@ -178,7 +174,6 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
           visualOverride = `[${elements.join(', ')}]`;
         }
       }
-      // B. ArrayGetNode
       else if (nodeType === 'arrayGetNode') {
         const arr = resolveVisualInputs(node, node.data.arrayVar || 'input_1');
         const idx = resolveVisualInputs(node, node.data.indexExpr || 'input_2');
@@ -186,7 +181,6 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
           visualOverride = `${arr.text}[${idx.text}]`;
         }
       }
-      // C. ArrayModifyNode
       else if (nodeType === 'arrayModifyNode') {
         const action = node.data.action || 'push';
         if (action === 'push') {
@@ -204,11 +198,9 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
           }
         }
       }
-      // D. 단일 값 노드
       else if (['variableNode', 'printNode', 'repeatNode'].includes(nodeType || '')) {
         const edge = inputEdges.get(`${node.id}/data_in_1`);
         if (edge) {
-           // [수정 V25.5] 우선순위 적용
            const mappedVarName = dataOutputs.get(edge.source);
            if (mappedVarName) {
               visualOverride = mappedVarName;
@@ -217,7 +209,6 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
            }
         }
       } 
-      // E. 표현식 노드
       else if (['assignNode', 'operationNode', 'ifNode', 'functionCallNode'].includes(nodeType || '')) {
         const template = node.data.expression || node.data.condition || node.data.value || node.data.args || '';
         const { text, overridden } = resolveVisualInputs(node, template);

@@ -1,20 +1,22 @@
 /**
  * @file AssignNode.tsx
- * @description (V20.0 - 스타일 리팩토링)
+ * @description (V26.2 - 오버라이드 라벨 적용)
+ * [수정] 값 할당 노드에 'OverriddenLabel'을 적용하여,
+ * 외부 데이터가 연결되었을 때 시각적으로 강조합니다.
  */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
+import { OverriddenLabel } from './commons/OverriddenLabel';
 
-interface AssignData {
+export interface AssignData {
   varName: string;
   value: any;
   _visualOverride?: string | null;
 }
 
 export function AssignNode({ data }: NodeProps<AssignData>) {
-  const displayText = data._visualOverride || data.value || '...';
   const theme = NodeColors.assign;
 
   return (
@@ -29,7 +31,10 @@ export function AssignNode({ data }: NodeProps<AssignData>) {
       <div>
         <strong>값 할당 (Assign)</strong>
         <p style={{ margin: '5px 0 0', color: theme.text, fontFamily: 'monospace' }}>
-          {data.varName || 'variable'} = {displayText}
+          {data.varName || 'variable'} = 
+          <span style={{ marginLeft: '4px' }}>
+            <OverriddenLabel text={data.value} override={data._visualOverride} defaultText="..." />
+          </span>
         </p>
       </div>
 

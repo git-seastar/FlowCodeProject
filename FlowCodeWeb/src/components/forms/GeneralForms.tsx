@@ -1,24 +1,16 @@
 /**
  * @file src/components/forms/GeneralForms.tsx
- * @description (V23.0) 일반적인 데이터 처리 노드들을 위한 편집 폼 모음.
- * - VariableNode (변수 선언)
- * - AssignNode (값 할당)
- * - OperationNode (연산)
- * - PrintNode (출력)
+ * @description (V25.6 - 연산 폼 안내 수정)
+ * [수정] OperationForm의 예시 텍스트를 'input_1 + input_2'로 변경합니다.
  */
 import React from 'react';
 import { labelStyle, inputStyle } from '../../styles/formStyles';
 
-// 폼 컴포넌트가 공통으로 받을 Props 타입 정의
 interface FormProps {
   data: any;
   onChange: (key: string, value: string) => void;
 }
 
-/**
- * [변수 선언 폼]
- * 변수명과 초기값을 설정합니다.
- */
 export function VariableForm({ data, onChange }: FormProps) {
   return (
     <>
@@ -39,10 +31,6 @@ export function VariableForm({ data, onChange }: FormProps) {
   );
 }
 
-/**
- * [값 할당 폼]
- * 이미 선언된 변수에 새로운 값을 대입합니다.
- */
 export function AssignForm({ data, onChange }: FormProps) {
   return (
     <>
@@ -64,10 +52,6 @@ export function AssignForm({ data, onChange }: FormProps) {
   );
 }
 
-/**
- * [연산 폼]
- * 사칙연산이나 문자열 결합 등의 결과를 변수에 저장합니다.
- */
 export function OperationForm({ data, onChange }: FormProps) {
   return (
     <>
@@ -83,16 +67,13 @@ export function OperationForm({ data, onChange }: FormProps) {
         value={data.expression || ''}
         onChange={(e) => onChange('expression', e.target.value)}
         style={inputStyle}
-        placeholder="예: input_1 + 10"
+        // [수정 V25.6] 예시 변경
+        placeholder="예: input_1 + input_2 또는 input_1.length"
       />
     </>
   );
 }
 
-/**
- * [출력 폼]
- * 값을 콘솔 화면에 표시합니다.
- */
 export function PrintForm({ data, onChange }: FormProps) {
   return (
     <>

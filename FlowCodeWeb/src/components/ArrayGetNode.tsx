@@ -1,46 +1,41 @@
 /**
- * @file ArrayGetNode.tsx
- * @description (신규 V24.0) '배열 읽기' 노드.
- * 'data_in_1'(배열)의 'data_in_2'(인덱스) 요소를 가져옵니다.
+ * @file src/components/ArrayGetNode.tsx
+ * @description (V26.0 - 리팩토링) '배열 읽기' 노드.
  */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
+import { OverriddenLabel } from './commons/OverriddenLabel';
 
 interface ArrayGetData {
-  arrayVar: string; // 기본값: input_1
-  indexExpr: string; // 기본값: input_2
-  outputVar: string; // 결과 저장 변수
+  arrayVar: string; 
+  indexExpr: string; 
+  outputVar: string; 
   _visualOverride?: string | null;
 }
 
 export function ArrayGetNode({ data }: NodeProps<ArrayGetData>) {
-  const displayText = data._visualOverride || 
-    `${data.arrayVar || 'input_1'}[${data.indexExpr || 'input_2'}]`;
-  
-  // 읽기 전용이므로 'operation' 색상 사용
+  // 기본 표시 텍스트
+  const defaultText = `${data.arrayVar || 'input_1'}[${data.indexExpr || 'input_2'}]`;
   const theme = NodeColors.operation; 
 
   return (
     <div style={{
       ...NodeContainerStyle,
-      background: '#e3f2fd', // 아주 연한 파랑
+      background: '#e3f2fd', 
       borderColor: '#90caf9',
     }}>
       <Handle type="target" position={Position.Left} id="code_in" style={HandleStyles.code} />
-      
-      {/* 1: 대상 배열 */}
-      <Handle type="target" position={Position.Top} id="data_in_1" 
-        style={{ ...HandleStyles.data, left: '30%' }} />
-      {/* 2: 인덱스 */}
-      <Handle type="target" position={Position.Top} id="data_in_2" 
-        style={{ ...HandleStyles.data, left: '70%' }} />
+      <Handle type="target" position={Position.Top} id="data_in_1" style={{ ...HandleStyles.data, left: '30%' }} />
+      <Handle type="target" position={Position.Top} id="data_in_2" style={{ ...HandleStyles.data, left: '70%' }} />
 
       <div>
         <strong>배열 읽기 (Get)</strong>
         <p style={{ margin: '5px 0 0', color: '#1565c0', fontFamily: 'monospace' }}>
-          {data.outputVar ? `${data.outputVar} = ` : ''}{displayText}
+          {data.outputVar ? `${data.outputVar} = ` : ''}
+          {/* [리팩토링] 오버라이드 라벨 적용 */}
+          <OverriddenLabel text={defaultText} override={data._visualOverride} />
         </p>
       </div>
       
