@@ -1,10 +1,8 @@
 /**
  * @file src/hooks/useFlowLogic.ts
- * @description (V25.5 - 오버라이드 우선순위 수정)
- * [버그 수정] 'ArrayCreateNode' 등의 출력 핸들('data_out_1')이
- * 함수 매개변수 로직에 의해 '1'이라는 변수명으로 잘못 파싱되는 문제를 수정합니다.
- * [수정] 시각적 오버라이드 계산 시, 'dataOutputs' 맵(등록된 변수명)을
- * 먼저 확인하고, 없을 경우에만 핸들 이름 파싱을 시도하도록 우선순위를 변경합니다.
+ * @version V27.7-PanBy-Fix
+ * @description [Fix] ReactFlowInstance 타입 오류 해결.
+ * 'panBy' 메서드 대신 'getViewport'와 'setViewport'를 사용하여 이동 로직을 직접 구현.
  */
 import { useState, useCallback, useMemo, useRef } from 'react';
 import { useNodesState, useEdgesState, addEdge, useReactFlow } from 'reactflow';
@@ -19,8 +17,10 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
   const [editingNode, setEditingNode] = useState<Node | null>(null); 
   const lastActiveNodeIdRef = useRef<string | null>(null);
 
-  const { screenToFlowPosition, getNode, panBy: safePanBy, toObject, getViewport, setViewport } = useReactFlow();
+  // [수정] panBy 제거, getViewport/setViewport 사용
+  const { screenToFlowPosition, getNode, toObject, getViewport, setViewport } = useReactFlow();
   
+  // [신규] panBy 직접 구현 (타입 오류 회피)
   const panBy = useCallback((delta: { x: number, y: number }) => {
     const { x, y, zoom } = getViewport();
     setViewport({ x: x + delta.x, y: y + delta.y, zoom }, { duration: 300 });
@@ -42,7 +42,7 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
         if (isSourceFuncDef && !isTargetFuncDef) return console.warn('Function definition mismatch');
         if (!isSourceFuncDef && isTargetFuncDef) return console.warn('Function definition mismatch');
 
-        if (sourceNode?.type !== 'ifNode' && sourceNode?.type !== 'repeatNode' && sourceNode?.type !== 'functionDefineNode') {
+        if (sourceNode?.type !== 'ifNode' && sourceNode?.type !== 'whileNode' && sourceNode?.type !== 'functionDefineNode') {
           if (edges.some(e => e.source === params.source && e.sourceHandle === params.sourceHandle)) return;
         }
         if (edges.some(e => e.target === params.target && e.targetHandle === params.targetHandle)) return;
@@ -60,8 +60,8 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
         edgeStyle.stroke = '#555';
       }
       
-      if (sourceNode?.type === 'repeatNode' && params.sourceHandle === 'code_out_body') edgeStyle.stroke = '#ff8c00';
-      if (sourceNode?.type === 'ifNode' && (params.sourceHandle === 'code_out_true' || params.sourceHandle === 'code_out_false')) edgeStyle.stroke = '#f0ad4e';
+      // WhileNode의 Return 핸들은 노란색으로 강조
+      if (sourceNode?.type === 'whileNode' && params.targetHandle === 'loop_return') edgeStyle.stroke = '#ff8c00';
 
       setEdges((eds) => addEdge({ 
         ...params, 
@@ -76,24 +76,27 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => { lastActiveNodeIdRef.current = node.id; }, []); 
   const onNodeContextMenu = useCallback((event: React.MouseEvent, node: Node) => {
       event.preventDefault(); setErrorNodeId(null); lastActiveNodeIdRef.current = node.id; 
-      if (node.type === 'input' || (context !== 'main' && node.type === 'bodyInput')) return;
-      if (node.type === 'ifNode' || node.type === 'repeatNode' || node.type === 'functionDefineNode') return node;
+      if (node.type === 'input') return;
+      // 서브그래프 진입용 노드는 컨텍스트 메뉴 대신 더블클릭 사용
+      if (node.type === 'functionDefineNode') return node;
       setEditingNode(node); return node;
     }, [context, setEditingNode]);
 
   const addNode = useCallback((type: string, data: object) => {
-      let nodeData = data; if (type === 'input' || type === 'bodyInput') nodeData = {}; 
+      let nodeData = data; if (type === 'input') nodeData = {}; 
       let position: XYPosition; const panAmount = { x: 50, y: 100 }; 
       const lastNode = lastActiveNodeIdRef.current ? getNode(lastActiveNodeIdRef.current) : null; 
       if (lastNode) { position = { x: lastNode.position.x + panAmount.x, y: lastNode.position.y + panAmount.y }; } 
       else { 
-        position = screenToFlowPosition({ x: window.innerWidth / 2 - (context !== 'main' ? 200 : 0), y: window.innerHeight / 2 - 100 });
+        position = screenToFlowPosition({ x: window.innerWidth / 2 - 100, y: window.innerHeight / 2 - 50 });
         panAmount.x = 0; panAmount.y = 0;
       }
       const newNode: Node = { id: `${context}_node_${+new Date()}`, type, position, data: nodeData };
       setNodes((nds) => nds.concat(newNode)); lastActiveNodeIdRef.current = newNode.id;
-      if (context === 'main' && (panAmount.y > 0 || panAmount.x > 0)) safePanBy({ x: -panAmount.x, y: -panAmount.y });
-    }, [context, screenToFlowPosition, setNodes, safePanBy, getNode]);
+      
+      // [수정] 구현한 panBy 사용
+      if (context === 'main' && (panAmount.y > 0 || panAmount.x > 0)) panBy({ x: -panAmount.x, y: -panAmount.y });
+    }, [context, screenToFlowPosition, setNodes, panBy, getNode]);
 
   const handleSaveEditModal = (newData: object) => { if (!editingNode) return; setNodes((nds) => nds.map((node) => (node.id === editingNode.id ? { ...node, data: newData } : node))); setEditingNode(null); };
   const handleDeleteNode = (nodeId: string) => { setNodes((nds) => nds.filter((n) => n.id !== nodeId)); setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId)); }; 
@@ -104,14 +107,12 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
     for (const node of nodes) { 
       if (['variableNode', 'arrayCreateNode', 'assignNode'].includes(node.type || '')) {
         dataOutputs.set(node.id, node.data.varName || 'var');
-      } else if (node.type === 'operationNode') {
+      } else if (['operationNode', 'arrayGetNode'].includes(node.type || '')) {
         dataOutputs.set(node.id, node.data.outputVar || 'result');
-      } else if (node.type === 'bodyInput') {
-        dataOutputs.set(node.id, 'loopIndex');
-      } else if (['trueInput', 'falseInput'].includes(node.type || '')) {
-        dataOutputs.set(node.id, 'ifInput');
-      } else if (node.type === 'arrayGetNode') {
-        dataOutputs.set(node.id, node.data.outputVar || 'result');
+      } else if (['functionStart'].includes(node.type || '')) {
+         // 함수 파라미터 처리
+         const params = (node.data.params || '').split(',').map((p:string) => p.trim());
+         params.forEach((p:string) => dataOutputs.set(`${node.id}_${p}`, p));
       }
     }
 
@@ -132,15 +133,13 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
         if (edge) {
           let varName: string | undefined;
           
-          // [수정 V25.5] 1. dataOutputs(등록된 변수명)를 우선 확인
-          const mappedVarName = dataOutputs.get(edge.source);
-          
-          if (mappedVarName) {
-             varName = mappedVarName;
-          } 
-          // [수정 V25.5] 2. 맵에 없을 때만(함수 매개변수 등) 핸들 이름 파싱
-          else if (edge.sourceHandle?.startsWith('data_out_') && edge.sourceHandle.length > 9) {
+          // 1. FunctionStart의 파라미터 핸들인지 확인
+          const sourceNode = nodes.find(n => n.id === edge.source);
+          if (sourceNode?.type === 'functionStart' && edge.sourceHandle?.startsWith('data_out_')) {
              varName = edge.sourceHandle.replace('data_out_', '');
+          } else {
+             // 2. 일반 데이터 출력 확인
+             varName = dataOutputs.get(edge.source);
           }
 
           if (varName) {
@@ -165,12 +164,11 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
             const edge = inputEdges.get(`${node.id}/data_in_${i}`);
             let val = 'undefined'; 
             if (edge) {
-               // [수정 V25.5] 우선순위 적용
-               const mappedVarName = dataOutputs.get(edge.source);
-               if (mappedVarName) {
-                  val = mappedVarName;
-               } else if (edge.sourceHandle?.startsWith('data_out_')) {
+               const sourceNode = nodes.find(n => n.id === edge.source);
+               if (sourceNode?.type === 'functionStart' && edge.sourceHandle?.startsWith('data_out_')) {
                   val = edge.sourceHandle.replace('data_out_', '');
+               } else {
+                  val = dataOutputs.get(edge.source) || 'undefined';
                }
             }
             elements.push(val);
@@ -178,50 +176,53 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
           visualOverride = `[${elements.join(', ')}]`;
         }
       }
-      // B. ArrayGetNode
-      else if (nodeType === 'arrayGetNode') {
-        const arr = resolveVisualInputs(node, node.data.arrayVar || 'input_1');
-        const idx = resolveVisualInputs(node, node.data.indexExpr || 'input_2');
-        if (arr.overridden || idx.overridden) {
-          visualOverride = `${arr.text}[${idx.text}]`;
-        }
-      }
-      // C. ArrayModifyNode
+      // B. ArrayModifyNode
       else if (nodeType === 'arrayModifyNode') {
         const action = node.data.action || 'push';
         if (action === 'push') {
           const arr = resolveVisualInputs(node, node.data.arrayVar || 'input_1');
           const val = resolveVisualInputs(node, node.data.valueExpr || 'input_2');
-          if (arr.overridden || val.overridden) {
-            visualOverride = `${arr.text}.push(${val.text})`;
-          }
+          if (arr.overridden || val.overridden) visualOverride = `${arr.text}.push(${val.text})`;
         } else {
           const arr = resolveVisualInputs(node, node.data.arrayVar || 'input_1');
           const idx = resolveVisualInputs(node, node.data.indexExpr || 'input_2');
           const val = resolveVisualInputs(node, node.data.valueExpr || 'input_3');
-          if (arr.overridden || idx.overridden || val.overridden) {
-            visualOverride = `${arr.text}[${idx.text}] = ${val.text}`;
-          }
+          if (arr.overridden || idx.overridden || val.overridden) visualOverride = `${arr.text}[${idx.text}] = ${val.text}`;
         }
       }
-      // D. 단일 값 노드
-      else if (['variableNode', 'printNode', 'repeatNode'].includes(nodeType || '')) {
-        const edge = inputEdges.get(`${node.id}/data_in_1`);
-        if (edge) {
-           // [수정 V25.5] 우선순위 적용
-           const mappedVarName = dataOutputs.get(edge.source);
-           if (mappedVarName) {
-              visualOverride = mappedVarName;
-           } else if (edge.sourceHandle?.startsWith('data_out_')) {
-              visualOverride = edge.sourceHandle.replace('data_out_', '');
-           }
-        }
-      } 
-      // E. 표현식 노드
-      else if (['assignNode', 'operationNode', 'ifNode', 'functionCallNode'].includes(nodeType || '')) {
-        const template = node.data.expression || node.data.condition || node.data.value || node.data.args || '';
+      // C. 단일 값 노드 (Variable, Print 등)
+      else if (['variableNode', 'printNode', 'assignNode', 'operationNode', 'functionCallNode', 'functionReturnNode'].includes(nodeType || '')) {
+        const template = node.data.expression || node.data.value || node.data.args || '';
         const { text, overridden } = resolveVisualInputs(node, template);
         if (overridden) visualOverride = text;
+      }
+      // D. 제어문 (If, While)
+      else if (['ifNode', 'whileNode'].includes(nodeType || '')) {
+         // 3단 빌더 조건식 조립
+         const leftMan = node.data.conditionLeft || '';
+         const op = node.data.conditionOp || '>';
+         const rightMan = node.data.conditionRight || '';
+         
+         // Wire Wins 적용
+         // Left (input_1)
+         let leftVal = leftMan;
+         const leftEdge = inputEdges.get(`${node.id}/data_in_1`);
+         if(leftEdge) {
+            const src = nodes.find(n=>n.id===leftEdge.source);
+            if(src?.type==='functionStart' && leftEdge.sourceHandle) leftVal = leftEdge.sourceHandle.replace('data_out_', '');
+            else leftVal = dataOutputs.get(leftEdge.source) || leftVal;
+         }
+         
+         // Right (input_2)
+         let rightVal = rightMan;
+         const rightEdge = inputEdges.get(`${node.id}/data_in_2`);
+         if(rightEdge) {
+            const src = nodes.find(n=>n.id===rightEdge.source);
+            if(src?.type==='functionStart' && rightEdge.sourceHandle) rightVal = rightEdge.sourceHandle.replace('data_out_', '');
+            else rightVal = dataOutputs.get(rightEdge.source) || rightVal;
+         }
+         
+         visualOverride = `${leftVal} ${op} ${rightVal}`;
       }
 
       const errorStyle = node.id === errorNodeId ? { border: '2px solid #D32F2F', boxShadow: '0 0 10px rgba(211, 47, 47, 0.5)' } : undefined;
@@ -236,7 +237,7 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
   return {
     nodes, edges, visualNodes, editingNode, errorNodeId, 
     setErrorNodeId, setEditingNode, setNodes, setEdges,
-    reactFlowUtils: { getNode, toObject, panBy: safePanBy, screenToFlowPosition },
-    handlers: { onNodesChange, onEdgesChange, onConnect, onEdgeClick, onNodeClick, onNodeContextMenu, addNode, handleSaveEditModal, handleDeleteNode }
+    reactFlowUtils: { getNode, toObject, panBy, screenToFlowPosition },
+    handlers: { onNodesChange, onEdgesChange, onConnect, onEdgeClick, onNodeClick, onNodeContextMenu, addNode, handleSaveEditModal, handleDeleteNode, nodeTypes: {} } // nodeTypes는 App에서 주입
   };
 };
