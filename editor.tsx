@@ -1,84 +1,62 @@
+/**
+ * @file editor.tsx
+ * @description (V15.0 - Dumb Container)
+ * 웹 앱을 표시하고 초기 핸드셰이크(NATIVE_IS_READY)만 수행하는 단순 컨테이너입니다.
+ * 모든 컴파일 및 실행 로직은 웹(React Flow) 측으로 위임되었습니다.
+ */
+
 import React, { useRef } from 'react';
-import { StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { StyleSheet, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
-import type { WebViewMessageEvent } from 'react-native-webview';
-import { useLocalSearchParams, useNavigation } from "expo-router";
-import { useEffect, useMemo } from "react";
+import type { WebView as WebViewType, WebViewMessageEvent } from 'react-native-webview';
 
-
-// ⚠️ 중요: 본인 PC의 IP 주소로 변경하세요!
-const WEB_APP_URL = 'http://172.30.1.14:5173';
-
-// npx expo start --tunnel
+// ⚠️ 중요: 개발 환경에 맞는 로컬 IP 주소인지 확인하세요!
+const WEB_APP_URL = 'http://10.20.35.88:5173/'; 
 
 export default function EditorScreen() {
-  const webviewRef = useRef<WebView>(null);
-  const { stageId } = useLocalSearchParams<{ stageId?: string }>();
-  const navigation = useNavigation();
-  useEffect(() => {
-  navigation.setOptions({
-    title: stageId ? `스테이지 ${stageId} · 코딩 에디터` : "코딩 에디터",
-  });
-}, [navigation, stageId]);
+  const webviewRef = useRef<WebViewType>(null);
 
-
-  const urlToLoad = useMemo(() => {
-  if (!stageId) return WEB_APP_URL;           // 기존 상수 그대로 사용
-  const sep = WEB_APP_URL.includes("?") ? "&" : "?";
-  return `${WEB_APP_URL}${sep}stage=${encodeURIComponent(stageId)}`;
-}, [stageId]);
-
-  // 가상의 컴파일러 및 시뮬레이션 함수
-  const runSimulation = (flowData: any) => {
-    console.log('Received Flow Data:', flowData);
-    // 실제로는 flowData.nodes와 flowData.edges를 분석하여 실행 순서를 만듭니다.
-    const executionSteps = [
-      { nodeId: '1', result: null },
-      { nodeId: '2', result: null },
-      { nodeId: '3', result: 'Hello FlowCode!' },
-    ];
-
-    executionSteps.forEach((step, index) => {
-      setTimeout(() => {
-        // 1. 현재 실행 중인 노드 하이라이트 명령을 웹으로 전송
-        webviewRef.current?.postMessage(JSON.stringify({
-          type: 'HIGHLIGHT_NODE',
-          payload: { nodeId: step.nodeId },
-        }));
-
-        // 2. 마지막 단계라면 최종 결과 전송
-        if (index === executionSteps.length - 1) {
-          webviewRef.current?.postMessage(JSON.stringify({
-            type: 'SHOW_RESULT',
-            payload: { output: step.result },
-          }));
-        }
-      }, index * 1000); // 1초 간격으로 실행
-    });
+  // [V15.0] 메시지 핸들러
+  // 현재는 웹에서 네이티브로 보내는 요청(컴파일 등)이 없으므로 로그만 남깁니다.
+  const handleMessage = (event: WebViewMessageEvent) => {
+    console.log("[LOG] 📱 Native (V15.0): 웹으로부터 메시지 수신 (무시됨):", event.nativeEvent.data);
   };
 
-  // 웹으로부터 메시지를 수신하는 핸들러
-  const handleMessage = (event: WebViewMessageEvent) => {
-    const data = JSON.parse(event.nativeEvent.data);
-    if (data.type === 'RUN_CODE') {
-      runSimulation(data.payload);
-    }
+  // [V15.0] 웹뷰 로드 완료 핸들러
+  // 웹 앱이 로드되면 네이티브가 준비되었음을 알립니다.
+  const handleLoadEnd = () => {
+    console.log("[LOG] 📱 Native (V15.0): WebView 로드 완료. 'NATIVE_IS_READY' 전송.");
+    webviewRef.current?.postMessage(JSON.stringify({ type: 'NATIVE_IS_READY' }));
   };
 
   return (
+    // SafeAreaView를 사용하여 노치 및 하단 제스처 영역을 안전하게 확보합니다.
     <SafeAreaView style={styles.container}>
       <WebView
-  ref={webviewRef}
-  source={{ uri: urlToLoad }}   // ← WEB_APP_URL 대신 urlToLoad 사용
-  onMessage={handleMessage}
-  userAgent="FlowCode-WebView"
-  />
-
+        ref={webviewRef}
+        source={{ uri: WEB_APP_URL }}
+        onMessage={handleMessage}
+        onLoadEnd={handleLoadEnd}
+        onError={(syntheticEvent) => {
+          const { nativeEvent } = syntheticEvent;
+          console.warn('WebView error: ', nativeEvent);
+          Alert.alert('WebView Error', `Error loading URL: ${nativeEvent.description}`);
+        }}
+        // 사용자 에이전트 설정 (필요시)
+        userAgent="FlowCode-WebView"
+        // 디버깅 활성화 (개발 모드)
+        webviewDebuggingEnabled={true}
+        // 제스처 네비게이션이 웹뷰 스크롤과 충돌하지 않도록 설정
+        overScrollMode="content" 
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: {
+    flex: 1,
+    backgroundColor: '#0f172a', // 웹 앱 배경색과 맞추면 더 자연스럽습니다.
+  },
 });
