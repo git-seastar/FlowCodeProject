@@ -1,7 +1,11 @@
+/**
+ * @file src/App.tsx
+ * @version V28.0-Func-Call-Update
+ * @description [수정] functionNames 목록 추출 및 EditModal 전달.
+ */
 import React, { useState, useCallback, useMemo } from 'react'; 
-
 import ReactFlow, { Controls, Background, ReactFlowProvider } from 'reactflow'; 
-import type { Node, Edge } from 'reactflow'; 
+import type { Edge, Node } from 'reactflow';
 import 'reactflow/dist/style.css'; 
 
 import { BottomPanel } from './components/BottomPanel';
@@ -10,7 +14,7 @@ import { SubgraphEditor } from './components/SubgraphEditor';
 import { generateJavaScriptCode } from './compiler'; 
 import { useFlowLogic } from './hooks/useFlowLogic';
 
-// 노드 컴포넌트들
+// (노드 Import 생략 - 기존과 동일)
 import { InputNode } from './components/InputNode';
 import { VariableNode } from './components/VariableNode';
 import { AssignNode } from './components/AssignNode';
@@ -62,9 +66,16 @@ function FlowEditor() {
   
   const { nodes, edges, visualNodes, editingNode, setErrorNodeId, setEditingNode, setNodes, handlers, reactFlowUtils } = useFlowLogic(initialNodes, initialEdges, 'main');
 
-  // 변수 목록 추출 (자동완성용)
+  // 1. 변수 목록 추출
   const variableNames = useMemo(() => {
     return nodes.filter(n => n.type === 'variableNode').map(n => n.data.varName || 'myVar');
+  }, [nodes]);
+
+  // [신규] 2. 함수 목록 추출 (정의된 함수들)
+  const functionNames = useMemo(() => {
+    return nodes
+      .filter(n => n.type === 'functionDefineNode')
+      .map(n => n.data.funcName || 'myFunc');
   }, [nodes]);
 
   const handleRunCode = async () => { 
@@ -87,12 +98,11 @@ function FlowEditor() {
     } catch (e: any) { setConsoleContent(`🚨 저장 오류: ${e.message}`); }
   };
 
-  // 함수 정의 더블클릭 -> 서브그래프 진입
   const onNodeDoubleClick = useCallback((e: React.MouseEvent, node: Node) => {
     if (node.type === 'functionDefineNode') setEditingSubgraphNodeId(node.id);
   }, []);
 
-  const handleSaveSubgraph = (subNodes: Node[], subEdges: Edge[]) => {
+  const handleSaveSubgraph = (subNodes: any, subEdges: any) => {
     if (!editingSubgraphNodeId) return;
     setNodes(nds => nds.map(n => n.id === editingSubgraphNodeId ? { ...n, data: { ...n.data, subgraph: { nodes: subNodes, edges: subEdges } } } : n));
   };
@@ -112,9 +122,11 @@ function FlowEditor() {
       </div>
       <BottomPanel onAddNode={handlers.addNode} onRunCode={handleRunCode} onSaveCode={handleSaveCode} consoleOutput={consoleContent} activeTab={activeTab} setActiveTab={setActiveTab} />
       
-      {/* edges, variableNames 전달 필수 */}
+      {/* [수정] functionOptions 전달 */}
       <EditModal 
-        node={editingNode} edges={edges} variableOptions={variableNames} 
+        node={editingNode} edges={edges} 
+        variableOptions={variableNames} 
+        functionOptions={functionNames} // <--- 추가됨
         onSave={handlers.handleSaveEditModal} onClose={() => setEditingNode(null)} onDelete={handlers.handleDeleteNode} 
       />
       
