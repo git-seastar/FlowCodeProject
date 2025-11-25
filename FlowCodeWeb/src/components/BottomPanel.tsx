@@ -1,27 +1,43 @@
 /**
  * @file src/components/BottomPanel.tsx
- * @description (V25.4 - 탭 제어 및 출력 개선)
- * [수정] 'activeTab' 상태를 props로 받아, 부모가 탭을 제어할 수 있게 합니다.
- * [수정] 실행 결과 출력 시 'JSON.stringify'를 사용하여 배열이 더 잘 보이게 합니다.
+ * @version V30.0-Final-Fix
+ * @description [Fix] 'BottomPanelProps' 인터페이스 속성 누락 수정.
+ * - consoleOutput, onRunCode 등 필수 Props 정의 복구.
+ * - 입력 시스템(isWaitingInput) Props 포함.
  */
-import React from 'react'; // useState 제거
+import React, { useState } from 'react';
 import { NodeList } from './NodeList';
 import { formatCode, highlightCode, addLineNumbers } from '../utils/codeFormatter';
 
+// [수정] 생략되었던 모든 Props를 명시적으로 정의
 interface BottomPanelProps {
   consoleOutput: string; 
   onRunCode: () => void;     
   onSaveCode: () => void;    
   onAddNode: (nodeType: string, data: object) => void;
-  // [추가 V25.4] 탭 제어권 부모로 이동
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  
+  // [V30.0 신규] 입력 대기 관련
+  isWaitingInput?: boolean;
+  inputMessage?: string;
+  onUserInput?: (val: string) => void;
 }
 
 export function BottomPanel({ 
   consoleOutput, onRunCode, onSaveCode, onAddNode, 
-  activeTab, setActiveTab 
+  activeTab, setActiveTab,
+  isWaitingInput, inputMessage, onUserInput 
 }: BottomPanelProps) {
+
+  const [inputValue, setInputValue] = useState('');
+
+  const handleSend = () => {
+    if (onUserInput) {
+      onUserInput(inputValue);
+      setInputValue('');
+    }
+  };
 
   const tabButtonStyle = (tabName: string) => ({
     flex: 1,
@@ -37,10 +53,10 @@ export function BottomPanel({
   const renderContent = () => {
     const content = consoleOutput || '// "실행" 버튼을 눌러주세요.';
     
-    if (content.startsWith('✅') || content.startsWith('🚨') || content.startsWith('컴파일') || content.startsWith('예측')) {
+    if (content.startsWith('✅') || content.startsWith('🚨') || content.startsWith('컴파일') || content.startsWith('실행') || content.startsWith('Running')) {
       return (
         <div style={{ 
-          color: content.startsWith('🚨') || content.startsWith('예측') ? '#ff6b6b' : '#ffffff',
+          color: content.startsWith('🚨') ? '#ff6b6b' : '#ffffff',
           fontWeight: 'bold',
           whiteSpace: 'pre-wrap',
         }}>
@@ -62,7 +78,7 @@ export function BottomPanel({
   };
 
   return (
-    <div style={{ height: '250px', borderTop: '1px solid #ccc', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ height: '300px', borderTop: '1px solid #ccc', display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', borderBottom: '1px solid #ccc' }}>
         <button style={tabButtonStyle('nodes')} onClick={() => setActiveTab('nodes')}>
           노드 추가
@@ -72,32 +88,50 @@ export function BottomPanel({
         </button>
       </div>
       
-      <div style={{ flex: 1, overflowY: 'auto', background: '#f0f0f0' }}>
+      <div style={{ flex: 1, overflowY: 'auto', background: '#f0f0f0', display: 'flex', flexDirection: 'column' }}>
         {activeTab === 'nodes' && <NodeList onAddNode={onAddNode} context="main" />}
         
         {activeTab === 'output' && (
-          <div style={{ padding: '10px' }}>
+          <div style={{ padding: '10px', flex: 1, display: 'flex', flexDirection: 'column' }}>
             <div style={{ 
               backgroundColor: '#1e1e1e', 
               color: '#d4d4d4',           
               padding: '15px', 
               borderRadius: '4px', 
-              minHeight: '100px', 
-              maxHeight: '150px', 
+              flex: 1,
+              minHeight: '100px',
               overflowY: 'auto',
               fontSize: '14px',
               border: '1px solid #333',
               wordBreak: 'break-all',
+              whiteSpace: 'pre-wrap'
             }}>
               {renderContent()}
             </div>
             
+            {/* 입력 대기 UI */}
+            {isWaitingInput && (
+              <div style={{ marginTop: '10px', padding: '10px', background: '#fff3cd', border: '1px solid #ffe69c', borderRadius: '4px', display: 'flex', gap: '10px', alignItems: 'center' }}>
+                <span style={{ fontWeight: 'bold', color: '#856404' }}>입력 요청: {inputMessage}</span>
+                <input 
+                  value={inputValue} 
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                  style={{ flex: 1, padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }}
+                  placeholder="값을 입력하고 엔터를 누르세요"
+                  autoFocus
+                />
+                <button onClick={handleSend} style={{ padding: '8px 16px', background: '#28a745', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>전송</button>
+              </div>
+            )}
+            
             <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
               <button 
                 onClick={onRunCode} 
-                style={{ flex: 2, padding: '10px', fontSize: '16px', background: '#28a745', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}
+                disabled={isWaitingInput}
+                style={{ flex: 2, padding: '10px', fontSize: '16px', background: isWaitingInput ? '#ccc' : '#28a745', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}
               >
-                ▶️ 실행 (Run)
+                {isWaitingInput ? '입력 대기 중...' : '▶️ 실행 (Run)'}
               </button>
               <button 
                 onClick={onSaveCode} 

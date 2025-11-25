@@ -51,9 +51,16 @@ export const NODE_CATEGORIES: NodeCategory[] = [
   },
   */
   {
-    title: '입출력',
+    title: '입출력 (I/O)',
     items: [
-      { type: 'printNode', label: '출력', color: 'blue', contexts: ['all'], defaultData: { expression: 'input_1' } },
+      { type: 'printNode', label: '출력 (Print)', color: 'blue', contexts: ['all'], defaultData: { expression: 'input_1' } },
+      
+      // [신규] 입력 노드 추가
+      { 
+        type: 'promptNode', label: '입력 (Input)', color: 'blue', 
+        contexts: ['all'], 
+        defaultData: { varName: 'inputVal', message: '값을 입력하세요' } 
+      },
     ],
   },
 ];
