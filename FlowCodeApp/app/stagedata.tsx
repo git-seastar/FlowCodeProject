@@ -29,17 +29,17 @@ export const STAGES: StageInfo[] = [
   },
 
   {
-    id: 2,
-    title: "Stage 2 · Sum of Two Integers",
-    subtitle: "두 수의 합",
+     id: 2,
+    title: "Stage 2 · Square the Number",
+    subtitle: "정수 제곱하기",
     concept:
-      "두 개의 정수를 입력받아 합을 계산하고 출력하는 기본 연산 문제입니다.",
+      "하나의 정수를 입력받아 그 수의 제곱 값을 계산하고 출력하는 기본 연산 문제입니다.",
     steps: [
-      "정수 두 개를 변수로 준비합니다.",
-      "연산 노드를 사용해 두 값을 더합니다.",
-      "합산된 값을 출력하세요.",
-    ],
-    example: "두 정수 a, b를 더한 결과를 출력하는 흐름을 만들어보세요.",
+    "정수를 하나 입력받습니다.",
+    "연산 노드를 사용해 입력값을 자기 자신과 곱합니다.",
+    "계산된 제곱 값을 출력 노드에 연결하여 출력하세요.",
+  ],
+  example: "입력된 정수 n에 대해 n * n 연산 흐름을 구성해보세요.",
     testCases: ["-1", "-1", "-1", "-1", "-1"],
     answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
   },
