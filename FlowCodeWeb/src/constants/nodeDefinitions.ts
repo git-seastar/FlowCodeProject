@@ -1,8 +1,6 @@
 /**
  * @file src/constants/nodeDefinitions.ts
- * @version V28.3-Hide-Array
- * @description [설정 수정] 배열(Array) 카테고리를 메뉴에서 숨김 처리.
- * (기능은 유지되지만, 사용자가 새로 추가할 수는 없음)
+ * @version V31.0-ParseInt-Add
  */
 export type NodeDefinition = { type: string; label: string; color: string; contexts: string[]; defaultData: object; };
 export interface NodeCategory { title: string; items: NodeDefinition[]; }
@@ -30,6 +28,8 @@ export const NODE_CATEGORIES: NodeCategory[] = [
       { type: 'variableNode', label: '변수 선언', color: 'green', contexts: ['all'], defaultData: { varName: 'myVar', value: '10' } },
       { type: 'assignNode', label: '값 할당', color: 'lightgray', contexts: ['all'], defaultData: { varName: 'myVar', value: 'input_1' } },
       { type: 'operationNode', label: '연산', color: 'orange', contexts: ['all'], defaultData: { outputVar: 'result', expression: 'A + B', opLeft: 'A', op: '+', opRight: 'B' } },
+      // [신규] 정수 변환 노드
+      { type: 'parseIntNode', label: '정수 변환 (Parse Int)', color: 'orange', contexts: ['all'], defaultData: { outputVar: 'intVal', inputStr: '10' } },
     ],
   },
   {
@@ -40,7 +40,6 @@ export const NODE_CATEGORIES: NodeCategory[] = [
       { type: 'functionReturnNode', label: '반환 (Return)', color: 'teal', contexts: ['functionDefineNode'], defaultData: { expression: '' } },
     ],
   },
-  /* [비활성화] 배열 기능 잠시 숨김
   {
     title: '배열',
     items: [
@@ -49,18 +48,11 @@ export const NODE_CATEGORIES: NodeCategory[] = [
       { type: 'arrayModifyNode', label: '요소 수정', color: 'teal', contexts: ['all'], defaultData: { action: 'push', arrayVar: 'input_1', valueExpr: 'input_2' } },
     ],
   },
-  */
   {
-    title: '입출력 (I/O)',
+    title: '입출력',
     items: [
-      { type: 'printNode', label: '출력 (Print)', color: 'blue', contexts: ['all'], defaultData: { expression: 'input_1' } },
-      
-      // [신규] 입력 노드 추가
-      { 
-        type: 'promptNode', label: '입력 (Input)', color: 'blue', 
-        contexts: ['all'], 
-        defaultData: { varName: 'inputVal', message: '값을 입력하세요' } 
-      },
+      { type: 'printNode', label: '출력', color: 'blue', contexts: ['all'], defaultData: { expression: 'input_1' } },
+      { type: 'promptNode', label: '입력', color: 'blue', contexts: ['all'], defaultData: { varName: 'inputVal', message: '값을 입력하세요' } },
     ],
   },
 ];

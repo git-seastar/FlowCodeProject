@@ -1,15 +1,14 @@
 /**
  * @file src/components/EditModal.tsx
- * @version V30.1-Fix-Props
- * @description [Bug Fix] 'Cannot find name props' 오류 해결.
- * - renderFormContent 내부에서 정의된 변수(commonProps, controlProps)만 사용하도록 수정.
+ * @version V30.3-Complete
+ * @description [통합] 모든 노드 타입에 대한 폼 렌더링 및 Props 전달.
  */
 import React, { useState, useEffect } from 'react';
 import type { Node, Edge } from 'reactflow';
-import { VariableForm, AssignForm, OperationForm, PrintForm } from './forms/GeneralForms';
+import { VariableForm, AssignForm, OperationForm, PrintForm, ParseIntForm } from './forms/GeneralForms';
 import { IfForm, WhileForm, FunctionDefineForm, FunctionCallForm, FunctionReturnForm } from './forms/ControlForms';
 import { ArrayCreateForm, ArrayGetForm, ArrayModifyForm } from './forms/ArrayForms';
-import { PromptForm } from './forms/IOForms'; // [필수] PromptNode용 폼
+import { PromptForm } from './forms/IOForms';
 
 interface EditModalProps {
   node: Node | null;
@@ -23,12 +22,7 @@ interface EditModalProps {
 
 export function EditModal({ node, edges = [], variableOptions = [], functionOptions = [], onSave, onClose, onDelete }: EditModalProps) {
   const [data, setData] = useState<any>({});
-
-  useEffect(() => {
-    if (node) {
-      setData(node.data || {});
-    }
-  }, [node]);
+  useEffect(() => { if (node) setData(node.data || {}); }, [node]);
 
   const handleSave = () => { onSave(data); onClose(); };
   const handleDelete = () => { if (node) { onDelete(node.id); onClose(); } };
@@ -42,34 +36,27 @@ export function EditModal({ node, edges = [], variableOptions = [], functionOpti
   if (!node) return null;
 
   const renderFormContent = () => {
-    // 1. 기본 Props (데이터, 핸들러)
     const commonProps = { data, onChange: handleChange };
-    
-    // 2. 제어/함수용 Props (연결 확인, 옵션 목록 포함)
-    const controlProps = { 
-      ...commonProps, 
-      isConnected: isHandleConnected, 
-      variableOptions: variableOptions || [], 
-      functionOptions: functionOptions || [] 
-    };
+    const controlProps = { ...commonProps, isConnected: isHandleConnected, variableOptions, functionOptions };
 
     switch (node.type) {
-      // 일반 노드
       case 'variableNode': return <VariableForm {...commonProps} />;
-      case 'printNode':    return <PrintForm {...commonProps} />;
+      case 'assignNode':   return <AssignForm {...controlProps} />;
+      case 'operationNode':return <OperationForm {...controlProps} />;
+      case 'printNode':    return <PrintForm {...controlProps} />;
+      case 'promptNode':   return <PromptForm {...controlProps} />;
+      case 'parseIntNode':  return <ParseIntForm {...controlProps} />;
+      
+      case 'ifNode':       return <IfForm {...controlProps} />;
+      case 'whileNode':    return <WhileForm {...controlProps} />;
+      
       case 'arrayCreateNode': return <ArrayCreateForm {...commonProps} />;
       case 'arrayGetNode':    return <ArrayGetForm {...commonProps} />;
       case 'arrayModifyNode': return <ArrayModifyForm {...commonProps} />;
-      case 'functionDefineNode': return <FunctionDefineForm {...commonProps} />;
-      case 'functionReturnNode': return <FunctionReturnForm {...commonProps} />;
       
-      // 하이브리드 입력이 필요한 노드 (controlProps 사용)
-      case 'assignNode':   return <AssignForm {...controlProps} />;
-      case 'operationNode':return <OperationForm {...controlProps} />;
-      case 'promptNode':   return <PromptForm {...controlProps} />;
-      case 'ifNode':       return <IfForm {...controlProps} />;
-      case 'whileNode':    return <WhileForm {...controlProps} />;
-      case 'functionCallNode': return <FunctionCallForm {...controlProps} />;
+      case 'functionDefineNode': return <FunctionDefineForm {...commonProps} />;
+      case 'functionCallNode':   return <FunctionCallForm {...controlProps} />;
+      case 'functionReturnNode': return <FunctionReturnForm {...commonProps} />;
         
       default: return <p style={{ padding: '20px', color: '#666' }}>이 노드는 편집할 수 없습니다.</p>;
     }
@@ -81,11 +68,9 @@ export function EditModal({ node, edges = [], variableOptions = [], functionOpti
         <h3 style={{ marginTop: 0, marginBottom: '15px', borderBottom: '1px solid #eee', paddingBottom: '10px' }}>
           노드 수정 ({node.type})
         </h3>
-        
         <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
           {renderFormContent()}
         </div>
-        
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', paddingTop: '10px', borderTop: '1px solid #eee' }}>
           <button onClick={handleDelete} style={{ padding: '8px 16px', background: '#dc3545', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>삭제</button>
           <div>

@@ -22,7 +22,7 @@ import type { WebView as WebViewType, WebViewMessageEvent } from 'react-native-w
 // [제거] FlowNode, FlowEdge 타입 정의
 
 // ⚠️ 중요: IP 주소를 확인하세요! (유지)
-const WEB_APP_URL = 'http://172.30.1.21:5173'; // 예시 IP
+const WEB_APP_URL = 'http://192.168.35.235:5173'; // 예시 IP
 
 // [제거] --- 핵심 로직: V11 JavaScript 트랜스파일러 ---
 // [제거] const compileFlow = (...);

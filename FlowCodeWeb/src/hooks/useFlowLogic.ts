@@ -1,7 +1,9 @@
 /**
  * @file src/hooks/useFlowLogic.ts
- * @version V27.0-Final
- * @description [필수 업데이트] Wire Wins 로직, PanBy 오류 수정 포함.
+ * @version V30.5-Fix-PanBy
+ * @description [Fix] 'Cannot find name safePanBy' 오류 해결.
+ * - 함수 정의(safePanBy)와 반환 객체 속성값(safePanBy)의 이름을 일치시킴.
+ * - V30의 모든 기능(하이브리드 입력 시각화 등) 포함.
  */
 import { useState, useCallback, useMemo, useRef } from 'react';
 import { useNodesState, useEdgesState, addEdge, useReactFlow } from 'reactflow';
@@ -18,8 +20,8 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
 
   const { screenToFlowPosition, getNode, toObject, getViewport, setViewport } = useReactFlow();
   
-  // [Fix] panBy 직접 구현
-  const panBy = useCallback((delta: { x: number, y: number }) => {
+  // [Fix] 함수 이름을 'safePanBy'로 통일
+  const safePanBy = useCallback((delta: { x: number, y: number }) => {
     const { x, y, zoom } = getViewport();
     setViewport({ x: x + delta.x, y: y + delta.y, zoom }, { duration: 300 });
   }, [getViewport, setViewport]);
@@ -36,10 +38,8 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
       if (isCodeSource && !isCodeTarget) return;
 
       const sourceNode = getNode(params.source!); 
-      const targetNode = getNode(params.target!);
-
+      
       if (isCodeSource) {
-        // 일반 코드 흐름은 1:1 연결 원칙 (선택사항)
         if (params.targetHandle === 'code_in' || params.targetHandle === 'code_loop_return') {
              if (edges.some(e => e.target === params.target && e.targetHandle === params.targetHandle)) return;
         }
@@ -82,23 +82,34 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
       else { position = screenToFlowPosition({ x: window.innerWidth / 2 - 100, y: window.innerHeight / 2 - 50 }); panAmount.x = 0; panAmount.y = 0; }
       const newNode: Node = { id: `${context}_node_${+new Date()}`, type, position, data: nodeData };
       setNodes((nds) => nds.concat(newNode)); lastActiveNodeIdRef.current = newNode.id;
-      if (context === 'main' && (panAmount.y > 0 || panAmount.x > 0)) panBy({ x: -panAmount.x, y: -panAmount.y });
-    }, [context, screenToFlowPosition, setNodes, panBy, getNode]);
+      
+      // [Fix] safePanBy 호출
+      if (context === 'main' && (panAmount.y > 0 || panAmount.x > 0)) safePanBy({ x: -panAmount.x, y: -panAmount.y });
+    }, [context, screenToFlowPosition, setNodes, safePanBy, getNode]);
 
   const handleSaveEditModal = (newData: object) => { if (!editingNode) return; setNodes((nds) => nds.map((node) => (node.id === editingNode.id ? { ...node, data: newData } : node))); setEditingNode(null); };
   const handleDeleteNode = (nodeId: string) => { setNodes((nds) => nds.filter((n) => n.id !== nodeId)); setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId)); }; 
   
-  // Visual Override 계산 로직
+  // Visual Override
   const visualNodes = useMemo(() => {
     const dataOutputs = new Map<string, string>();
     for (const node of nodes) { 
-      if (['variableNode', 'arrayCreateNode', 'assignNode'].includes(node.type || '')) dataOutputs.set(node.id, node.data.varName || 'var');
-      else if (['operationNode', 'arrayGetNode'].includes(node.type || '')) dataOutputs.set(node.id, node.data.outputVar || 'result');
-      else if (node.type === 'functionStart') (node.data.params||'').split(',').map((p:string)=>p.trim()).forEach((p:string)=>dataOutputs.set(`${node.id}_${p}`, p));
+      if (['variableNode', 'arrayCreateNode', 'assignNode', 'promptNode', 'parseIntNode'].includes(node.type || '')) {
+        dataOutputs.set(node.id, node.data.varName || 'var');
+      } else if (['operationNode', 'arrayGetNode', 'functionCallNode'].includes(node.type || '')) {
+        dataOutputs.set(node.id, node.data.outputVar || 'result');
+      } else if (node.type === 'functionStart') {
+         const params = (node.data.params || '').split(',').map((p:string) => p.trim());
+         params.forEach((p:string) => dataOutputs.set(`${node.id}_${p}`, p));
+      }
     }
 
     const inputEdges = new Map<string, Edge>();
-    for (const edge of edges) { if (edge.data?.flowType === 'dataFlow' && edge.target) inputEdges.set(`${edge.target}/${edge.targetHandle}`, edge); }
+    for (const edge of edges) {
+      if (edge.data?.flowType === 'dataFlow' && edge.target && edge.targetHandle) {
+        inputEdges.set(`${edge.target}/${edge.targetHandle}`, edge);
+      }
+    }
 
     const resolveVisualValue = (nodeId: string, handleIndex: number, manualValue: string) => {
       const edge = inputEdges.get(`${nodeId}/data_in_${handleIndex}`);
@@ -115,36 +126,53 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
       let visualOverride: string | null = null;
       const nodeType = node.type;
       
-      if (nodeType === 'arrayCreateNode') { /* 생략 (기존 로직) */ }
-      else if (nodeType === 'arrayModifyNode') { /* 생략 */ }
-      else if (['variableNode', 'printNode', 'assignNode', 'operationNode', 'functionCallNode', 'functionReturnNode'].includes(nodeType || '')) {
-        const { text, overridden } = resolveVisualValue(node.id, 1, node.data.expression || node.data.value || node.data.args || '');
+      if (['variableNode', 'printNode', 'assignNode', 'operationNode', 'functionCallNode', 'functionReturnNode', 'promptNode', 'parseIntNode'].includes(nodeType || '')) {
+        const template = node.data.expression || node.data.value || node.data.args || node.data.message || node.data.inputStr || '';
+        const { text, overridden } = resolveVisualValue(node.id, 1, template);
         if (overridden) visualOverride = text;
       }
       else if (['ifNode', 'whileNode'].includes(nodeType || '')) {
          const { text: L } = resolveVisualValue(node.id, 1, node.data.conditionLeft);
          const { text: R } = resolveVisualValue(node.id, 2, node.data.conditionRight);
          if (L || R) visualOverride = `${L || ''} ${node.data.conditionOp || '>'} ${R || ''}`;
+      } else if (nodeType === 'arrayCreateNode') {
+        const count = node.data.inputCount || 0;
+        if (count > 0) {
+          const elements = [];
+          for (let i = 0; i < count; i++) {
+             const { text } = resolveVisualValue(node.id, i, 'null');
+             elements.push(text);
+          }
+          visualOverride = `[${elements.join(', ')}]`;
+        }
+      } else if (nodeType === 'arrayModifyNode') {
+        const act = node.data.action || 'push';
+        if (act === 'push') {
+           const { text: arr, overridden: o1 } = resolveVisualValue(node.id, 1, node.data.arrayVar);
+           const { text: val, overridden: o2 } = resolveVisualValue(node.id, 2, node.data.valueExpr);
+           if (o1 || o2) visualOverride = `${arr}.push(${val})`;
+        } else {
+           const { text: arr, overridden: o1 } = resolveVisualValue(node.id, 1, node.data.arrayVar);
+           const { text: idx, overridden: o2 } = resolveVisualValue(node.id, 2, node.data.indexExpr);
+           const { text: val, overridden: o3 } = resolveVisualValue(node.id, 3, node.data.valueExpr);
+           if (o1 || o2 || o3) visualOverride = `${arr}[${idx}] = ${val}`;
+        }
+      } else if (nodeType === 'arrayGetNode') {
+           const { text: arr, overridden: o1 } = resolveVisualValue(node.id, 1, node.data.arrayVar);
+           const { text: idx, overridden: o2 } = resolveVisualValue(node.id, 2, node.data.indexExpr);
+           if (o1 || o2) visualOverride = `${arr}[${idx}]`;
       }
-      else if (nodeType === 'operationNode') {
-         const { text: L } = resolveVisualValue(node.id, 1, node.data.opLeft);
-         const { text: R } = resolveVisualValue(node.id, 2, node.data.opRight);
-         if (L || R || node.data.op) {
-             visualOverride = `${L || ''} ${node.data.op || '+'} ${R || ''}`;
-         }
-      }
-      else if (['variableNode', 'printNode', 'assignNode', 'functionCallNode', 'functionReturnNode'].includes(nodeType || '')) {
-         // AssignNode는 data.value, PrintNode는 data.expression 사용
-         const template = node.data.value || node.data.expression || node.data.args || '';
-         const { text, overridden } = resolveVisualValue(node.id, 1, template);
-         if (overridden) visualOverride = text;
-      }
-      // ...
 
       const errorStyle = node.id === errorNodeId ? { border: '2px solid #D32F2F', boxShadow: '0 0 10px rgba(211, 47, 47, 0.5)' } : undefined;
       return { ...node, style: errorStyle, data: { ...node.data, _visualOverride: visualOverride } };
     });
   }, [nodes, edges, errorNodeId]);
 
-  return { nodes, edges, visualNodes, editingNode, errorNodeId, setErrorNodeId, setEditingNode, setNodes, setEdges, handlers: { onNodesChange, onEdgesChange, onConnect, onEdgeClick, onNodeClick, onNodeContextMenu, addNode, handleSaveEditModal, handleDeleteNode }, reactFlowUtils: { getNode, toObject, panBy, screenToFlowPosition } };
+  return {
+    nodes, edges, visualNodes, editingNode, errorNodeId, 
+    setErrorNodeId, setEditingNode, setNodes, setEdges,
+    // [Fix] safePanBy 반환
+    reactFlowUtils: { getNode, toObject, panBy: safePanBy, screenToFlowPosition },
+    handlers: { onNodesChange, onEdgesChange, onConnect, onEdgeClick, onNodeClick, onNodeContextMenu, addNode, handleSaveEditModal, handleDeleteNode }
+  };
 };

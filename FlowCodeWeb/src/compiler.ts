@@ -1,9 +1,6 @@
 /**
  * @file src/compiler.ts
- * @version V30.0-Final-Full
- * @description [Fix] PromptNode 지원 및 전체 코드 제공.
- * - 'promptNode' 케이스 추가: await __input(...) 코드 생성.
- * - 'processManualValue' 등 헬퍼 함수 포함.
+ * @description [원복] 배열 리터럴 감지 로직 제거. Prompt/Operation 기능 유지.
  */
 import type { Node, Edge } from 'reactflow';
 
@@ -16,14 +13,14 @@ const toSafeName = (name: string): string => {
   return `usr_${name.trim()}`;
 };
 
-// 수동 입력값 처리 (숫자/문자열이 아니면 변수명으로 간주하여 safeName 적용)
+// [원복] 단순화된 수동 값 처리기 (배열/객체 감지 로직 제거됨)
 const processManualValue = (val: string) => {
   if (!val) return '0';
   const trimmed = val.trim();
-  if (!isNaN(Number(trimmed))) return trimmed;
+  if (!isNaN(Number(trimmed))) return trimmed; // 숫자
   if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || 
-      (trimmed.startsWith("'") && trimmed.endsWith("'"))) return trimmed;
-  return toSafeName(trimmed);
+      (trimmed.startsWith("'") && trimmed.endsWith("'"))) return trimmed; // 문자열
+  return toSafeName(trimmed); // 나머지는 변수명으로 간주
 };
 
 export const generateJavaScriptCode = (
@@ -38,7 +35,6 @@ export const generateJavaScriptCode = (
   const dataOutputs = new Map<string, string>(); 
   const inputEdges = new Map<string, Edge>(); 
 
-  // 1. Edge Maps
   allEdges.forEach(e => {
     if (e.data?.flowType === 'dataFlow' || e.sourceHandle?.startsWith('data_')) {
       if(e.target && e.targetHandle) inputEdges.set(`${e.target}/${e.targetHandle}`, e);
@@ -59,15 +55,17 @@ export const generateJavaScriptCode = (
     return edge ? nodeMap.get(edge.target) : undefined;
   };
   
-  // 2. Variable Mapping
+  // Variable Mapping
   nodes.forEach(n => {
     if (['variableNode', 'arrayCreateNode', 'assignNode'].includes(n.type || '')) {
       dataOutputs.set(n.id, toSafeName(n.data.varName || 'var'));
     } else if (['operationNode', 'arrayGetNode', 'functionCallNode'].includes(n.type || '')) {
       if (n.type === 'operationNode' && !n.data.outputVar) { /* Inline */ }
       else dataOutputs.set(n.id, toSafeName(n.data.outputVar || 'result'));
-    } else if (['promptNode'].includes(n.type || '')) {
+    } else if (n.type === 'promptNode') {
       dataOutputs.set(n.id, toSafeName(n.data.varName || 'inputVal'));
+    } else if (n.type === 'parseIntNode') {
+      dataOutputs.set(n.id, toSafeName(n.data.outputVar || 'intVal'));
     } else if (n.type === 'functionStart') {
         const params = (n.data.params || '').split(',').map((p: string) => p.trim());
         params.forEach((p: string) => { if(p) dataOutputs.set(`${n.id}_${p}`, toSafeName(p)); });
@@ -107,7 +105,7 @@ export const generateJavaScriptCode = (
     return `${finalLeft} ${node.data.conditionOp || '>'} ${finalRight}`;
   };
 
-  // --- 3. Recursive Compiler ---
+  // Recursive Compiler
   const buildCodeRecursive = (
     currentNode: Node, 
     stopAt?: { nodeId: string, handleId: string },
@@ -120,25 +118,22 @@ export const generateJavaScriptCode = (
       case 'input': case 'joinNode': case 'functionStart': break;
       case 'breakNode': return "break;\n"; 
 
-      // [신규] PromptNode: 비동기 입력
       case 'promptNode': {
         const varName = toSafeName(currentNode.data.varName || 'inputVal');
-        let msg = currentNode.data.message || '';
-        // 메시지가 변수가 아니면 따옴표 처리 (단순화)
-        if (!msg.startsWith('"') && !msg.startsWith("'") && isNaN(Number(msg)) && !msg.startsWith('usr_')) {
-           // 일단 raw string으로 가정하되, Wire Wins 적용
-        }
-        // 1번 핸들(메시지) 확인 -> 연결 없으면 입력값(문자열로 처리)
         const edge = inputEdges.get(`${currentNode.id}/data_in_1`);
-        let finalMsg = '';
-        if (edge) {
-            finalMsg = resolveValue(currentNode, 1, '');
-        } else {
-            finalMsg = `"${msg}"`; // 수동 입력은 문자열로 취급
-        }
+        const message = edge ? resolveValue(currentNode, 1, '') : `"${currentNode.data.message || '값을 입력하세요'}"`;
         
-        if (declaredVars.has(varName)) jsCode += `${varName} = await __input(${finalMsg});\n`;
-        else { jsCode += `let ${varName} = await __input(${finalMsg});\n`; declaredVars.add(varName); }
+        if (declaredVars.has(varName)) jsCode += `${varName} = await __input(${message});\n`;
+        else { jsCode += `let ${varName} = await __input(${message});\n`; declaredVars.add(varName); }
+        break;
+      }
+      
+      case 'parseIntNode': {
+        const outputVar = toSafeName(currentNode.data.outputVar || 'result');
+        const inputVal = resolveValue(currentNode, 1, currentNode.data.inputStr || '0');
+        const expr = `parseInt(${inputVal}, 10)`;
+        if (declaredVars.has(outputVar)) jsCode += `${outputVar} = ${expr};\n`;
+        else { jsCode += `let ${outputVar} = ${expr};\n`; declaredVars.add(outputVar); }
         break;
       }
 
@@ -166,10 +161,32 @@ export const generateJavaScriptCode = (
       
       case 'arrayCreateNode': 
          const arrName = toSafeName(currentNode.data.varName || 'arr');
+         // [원복] 배열 값 처리 로직 (수정 전)
          const initVal = currentNode.data.inputCount > 0 ? '[]' : processManualValue(currentNode.data.value);
+         
          if (declaredVars.has(arrName)) jsCode += `${arrName} = ${initVal};\n`;
          else { jsCode += `let ${arrName} = ${initVal};\n`; declaredVars.add(arrName); }
+         
+         if (currentNode.data.inputCount > 0) {
+             const count = currentNode.data.inputCount;
+             const elements = [];
+             for(let i=0; i<count; i++) {
+                 const edge = inputEdges.get(`${currentNode.id}/data_in_${i}`);
+                 if (edge) {
+                     const src = nodeMap.get(edge.source);
+                     if (src?.type === 'functionStart' && edge.sourceHandle?.startsWith('data_out_')) {
+                         elements.push(toSafeName(edge.sourceHandle.replace('data_out_', '')));
+                     } else {
+                         elements.push(dataOutputs.get(edge.source) || 'null');
+                     }
+                 } else {
+                     elements.push('null');
+                 }
+             }
+             jsCode += `${arrName} = [${elements.join(', ')}];\n`;
+         }
          break;
+
       case 'arrayModifyNode':
         const action = currentNode.data.action || 'push';
         if(action === 'push') jsCode += `${toSafeName(currentNode.data.arrayVar)}.push(${resolveValue(currentNode, 2, currentNode.data.valueExpr)});\n`;
