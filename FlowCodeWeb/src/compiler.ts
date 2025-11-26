@@ -1,6 +1,7 @@
 /**
  * @file src/compiler.ts
- * @description [원복] 배열 리터럴 감지 로직 제거. Prompt/Operation 기능 유지.
+ * @version V31.0-Final
+ * @description [최종 통합] 순환형, 하이브리드 입력, 배열 버그 수정, 안전장치 포함.
  */
 import type { Node, Edge } from 'reactflow';
 
@@ -13,14 +14,16 @@ const toSafeName = (name: string): string => {
   return `usr_${name.trim()}`;
 };
 
-// [원복] 단순화된 수동 값 처리기 (배열/객체 감지 로직 제거됨)
+// [Fix] 배열/객체 리터럴 보존 로직
 const processManualValue = (val: string) => {
   if (!val) return '0';
   const trimmed = val.trim();
-  if (!isNaN(Number(trimmed))) return trimmed; // 숫자
-  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || 
-      (trimmed.startsWith("'") && trimmed.endsWith("'"))) return trimmed; // 문자열
-  return toSafeName(trimmed); // 나머지는 변수명으로 간주
+  if (!isNaN(Number(trimmed))) return trimmed;
+  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) return trimmed;
+  // 배열/객체는 그대로 반환 (변수명화 X)
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) return trimmed;
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) return trimmed;
+  return toSafeName(trimmed);
 };
 
 export const generateJavaScriptCode = (
@@ -122,12 +125,10 @@ export const generateJavaScriptCode = (
         const varName = toSafeName(currentNode.data.varName || 'inputVal');
         const edge = inputEdges.get(`${currentNode.id}/data_in_1`);
         const message = edge ? resolveValue(currentNode, 1, '') : `"${currentNode.data.message || '값을 입력하세요'}"`;
-        
         if (declaredVars.has(varName)) jsCode += `${varName} = await __input(${message});\n`;
         else { jsCode += `let ${varName} = await __input(${message});\n`; declaredVars.add(varName); }
         break;
       }
-      
       case 'parseIntNode': {
         const outputVar = toSafeName(currentNode.data.outputVar || 'result');
         const inputVal = resolveValue(currentNode, 1, currentNode.data.inputStr || '0');
@@ -161,9 +162,7 @@ export const generateJavaScriptCode = (
       
       case 'arrayCreateNode': 
          const arrName = toSafeName(currentNode.data.varName || 'arr');
-         // [원복] 배열 값 처리 로직 (수정 전)
          const initVal = currentNode.data.inputCount > 0 ? '[]' : processManualValue(currentNode.data.value);
-         
          if (declaredVars.has(arrName)) jsCode += `${arrName} = ${initVal};\n`;
          else { jsCode += `let ${arrName} = ${initVal};\n`; declaredVars.add(arrName); }
          
@@ -186,7 +185,6 @@ export const generateJavaScriptCode = (
              jsCode += `${arrName} = [${elements.join(', ')}];\n`;
          }
          break;
-
       case 'arrayModifyNode':
         const action = currentNode.data.action || 'push';
         if(action === 'push') jsCode += `${toSafeName(currentNode.data.arrayVar)}.push(${resolveValue(currentNode, 2, currentNode.data.valueExpr)});\n`;

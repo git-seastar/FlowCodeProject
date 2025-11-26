@@ -9,7 +9,7 @@ export const NODE_CATEGORIES: NodeCategory[] = [
   {
     title: '흐름 (Flow)',
     items: [
-      { type: 'input', label: '시작', color: 'gray', contexts: ['main'], defaultData: {} },
+      { type: 'startNode', label: '시작', color: 'gray', contexts: ['main'], defaultData: {} },
       { type: 'functionStart', label: '함수 시작', color: 'gray', contexts: ['functionDefineNode'], defaultData: { params: '' } },
       { type: 'joinNode', label: '합류 (Join)', color: 'yellow', contexts: ['all'], defaultData: {} },
       { type: 'breakNode', label: '탈출 (Break)', color: 'purple', contexts: ['all'], defaultData: {} },

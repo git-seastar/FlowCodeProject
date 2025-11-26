@@ -3,11 +3,21 @@ import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
 
-export interface ArrayGetData { arrayVar: string; indexExpr: string; outputVar: string; _visualOverride?: string | null; }
+export interface ArrayGetData {
+  arrayVar: string;
+  indexExpr: string;
+  outputVar: string;
+  _visualOverride?: string | null;
+}
 
 export function ArrayGetNode({ data }: NodeProps<ArrayGetData>) {
-  const displayText = data._visualOverride || `${data.arrayVar || 'arr'}[${data.indexExpr || 'i'}]`;
   const theme = NodeColors.arrayTeal; 
+  
+  // [Fix] 표시 텍스트 Fallback
+  let displayText = data._visualOverride;
+  if (!displayText) {
+    displayText = `${data.arrayVar || 'arr'}[${data.indexExpr || 'i'}]`;
+  }
 
   return (
     <div style={{
@@ -16,12 +26,11 @@ export function ArrayGetNode({ data }: NodeProps<ArrayGetData>) {
       display: 'flex', flexDirection: 'column', justifyContent: 'center', boxSizing: 'border-box', position: 'relative'
     }}>
       <Handle type="target" position={Position.Left} id="code_in" style={HandleStyles.code} />
-      {/* Inputs: Array(1), Index(2) */}
-      <Handle type="target" position={Position.Top} id="data_in_1" style={{ ...HandleStyles.data, left: '35%' }} />
-      <Handle type="target" position={Position.Top} id="data_in_2" style={{ ...HandleStyles.data, left: '65%' }} />
+      <Handle type="target" position={Position.Top} id="data_in_1" style={{ ...HandleStyles.data, left: '30%' }} />
+      <Handle type="target" position={Position.Top} id="data_in_2" style={{ ...HandleStyles.data, left: '70%' }} />
 
       <div style={{ textAlign: 'center', width: '100%', padding: '0 5px', boxSizing: 'border-box' }}>
-        <strong style={{ color: theme.text }}>Array Get</strong>
+        <strong style={{ color: theme.text }}>Get</strong>
         <div style={{ fontSize: '12px', fontFamily: 'monospace', color: '#555', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {data.outputVar ? `${data.outputVar} = ` : ''}{displayText}
         </div>

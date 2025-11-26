@@ -3,7 +3,13 @@ import { Handle, Position, useUpdateNodeInternals } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
 
-export interface ArrayModifyData { arrayVar: string; action: 'push' | 'set'; indexExpr?: string; valueExpr: string; _visualOverride?: string | null; }
+export interface ArrayModifyData {
+  arrayVar: string;
+  action: 'push' | 'set'; 
+  indexExpr?: string;     
+  valueExpr: string;
+  _visualOverride?: string | null;
+}
 
 export function ArrayModifyNode({ id, data }: NodeProps<ArrayModifyData>) {
   const theme = NodeColors.arrayPurple; 
@@ -12,7 +18,15 @@ export function ArrayModifyNode({ id, data }: NodeProps<ArrayModifyData>) {
   const update = useUpdateNodeInternals();
   useEffect(() => { update(id); }, [id, action, update]);
 
-  const displayText = data._visualOverride || (action === 'push' ? 'push(...)' : '[...] = ...');
+  // [Fix] 표시 텍스트 Fallback
+  let displayText = data._visualOverride;
+  if (!displayText) {
+    if (action === 'push') {
+      displayText = `${data.arrayVar || 'arr'}.push(${data.valueExpr || 'val'})`;
+    } else {
+      displayText = `${data.arrayVar || 'arr'}[${data.indexExpr || 'i'}] = ${data.valueExpr || 'val'}`;
+    }
+  }
 
   return (
     <div style={{
@@ -22,13 +36,12 @@ export function ArrayModifyNode({ id, data }: NodeProps<ArrayModifyData>) {
     }}>
       <Handle type="target" position={Position.Left} id="code_in" style={HandleStyles.code} />
       
-      {/* Inputs */}
-      <Handle type="target" position={Position.Top} id="data_in_1" style={{ ...HandleStyles.data, left: action==='push'?'30%':'20%' }} />
-      {action==='set' && <Handle type="target" position={Position.Top} id="data_in_2" style={{ ...HandleStyles.data, left: '50%' }} />}
-      <Handle type="target" position={Position.Top} id={action==='push'?'data_in_2':'data_in_3'} style={{ ...HandleStyles.data, left: action==='push'?'70%':'80%' }} />
+      <Handle type="target" position={Position.Top} id="data_in_1" style={{ ...HandleStyles.data, left: action === 'push' ? '30%' : '25%' }} />
+      {action === 'set' && <Handle type="target" position={Position.Top} id="data_in_2" style={{ ...HandleStyles.data, left: '50%' }} />}
+      <Handle type="target" position={Position.Top} id={action === 'push' ? 'data_in_2' : 'data_in_3'} style={{ ...HandleStyles.data, left: action === 'push' ? '70%' : '75%' }} />
 
       <div style={{ textAlign: 'center', width: '100%', padding: '0 5px', boxSizing: 'border-box' }}>
-        <strong style={{ color: theme.text }}>{action === 'push' ? 'Array Push' : 'Array Set'}</strong>
+        <strong style={{ color: theme.text }}>{action === 'push' ? 'Push' : 'Set'}</strong>
         <div style={{ fontSize: '12px', fontFamily: 'monospace', color: '#555', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {displayText}
         </div>

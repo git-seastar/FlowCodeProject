@@ -3,7 +3,12 @@ import { Handle, Position, useUpdateNodeInternals } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
 
-export interface ArrayCreateData { varName: string; inputCount?: number; value?: string; _visualOverride?: string | null; }
+export interface ArrayCreateData {
+  varName: string;
+  inputCount?: number; 
+  value?: string;      
+  _visualOverride?: string | null;
+}
 
 export function ArrayCreateNode({ id, data }: NodeProps<ArrayCreateData>) {
   const theme = NodeColors.arrayTeal;
@@ -12,13 +17,18 @@ export function ArrayCreateNode({ id, data }: NodeProps<ArrayCreateData>) {
   const updateNodeInternals = useUpdateNodeInternals();
   useEffect(() => { updateNodeInternals(id); }, [id, inputCount, updateNodeInternals]);
 
+  // [Fix] 표시 텍스트 우선순위 명확화
+  let displayText = data._visualOverride;
+  if (!displayText) {
+    displayText = inputCount > 0 ? '[...]' : (data.value || '[]');
+  }
+
   return (
     <div style={{
       ...NodeContainerStyle, width: '200px', height: '70px',
       background: theme.bg, border: `1px solid ${theme.border}`,
       display: 'flex', flexDirection: 'column', justifyContent: 'center', boxSizing: 'border-box', position: 'relative'
     }}>
-      {/* Dynamic Inputs */}
       {Array.from({ length: inputCount }).map((_, i) => {
         const leftPercent = (i + 1) * (100 / (inputCount + 1));
         return <Handle key={i} type="target" position={Position.Top} id={`data_in_${i}`} style={{ ...HandleStyles.data, left: `${leftPercent}%` }} />;
@@ -27,7 +37,7 @@ export function ArrayCreateNode({ id, data }: NodeProps<ArrayCreateData>) {
       <div style={{ textAlign: 'center', width: '100%', padding: '0 5px', boxSizing: 'border-box' }}>
         <strong style={{ color: theme.text }}>Array</strong>
         <div style={{ fontSize: '12px', fontFamily: 'monospace', color: '#555', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {data.varName || 'arr'} = {inputCount > 0 ? `[${inputCount}]` : '[]'}
+          {data.varName || 'arr'} = {displayText}
         </div>
       </div>
       

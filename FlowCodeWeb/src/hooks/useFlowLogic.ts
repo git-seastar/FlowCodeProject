@@ -1,9 +1,9 @@
 /**
  * @file src/hooks/useFlowLogic.ts
- * @version V30.5-Fix-PanBy
- * @description [Fix] 'Cannot find name safePanBy' 오류 해결.
- * - 함수 정의(safePanBy)와 반환 객체 속성값(safePanBy)의 이름을 일치시킴.
- * - V30의 모든 기능(하이브리드 입력 시각화 등) 포함.
+ * @version V31.4-Final-Fix
+ * @description [Fix] safePanBy 변수명 오류 수정 및 전체 로직 통합.
+ * - 모든 노드(Array, Prompt, ParseInt 등)의 시각적 오버라이드 지원.
+ * - Wire Wins (선 연결 시 값 우선) 시각화 적용.
  */
 import { useState, useCallback, useMemo, useRef } from 'react';
 import { useNodesState, useEdgesState, addEdge, useReactFlow } from 'reactflow';
@@ -20,7 +20,7 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
 
   const { screenToFlowPosition, getNode, toObject, getViewport, setViewport } = useReactFlow();
   
-  // [Fix] 함수 이름을 'safePanBy'로 통일
+  // [Fix] 함수 이름을 'safePanBy'로 명확하게 정의
   const safePanBy = useCallback((delta: { x: number, y: number }) => {
     const { x, y, zoom } = getViewport();
     setViewport({ x: x + delta.x, y: y + delta.y, zoom }, { duration: 300 });
@@ -83,14 +83,14 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
       const newNode: Node = { id: `${context}_node_${+new Date()}`, type, position, data: nodeData };
       setNodes((nds) => nds.concat(newNode)); lastActiveNodeIdRef.current = newNode.id;
       
-      // [Fix] safePanBy 호출
+      // [Fix] 정의된 safePanBy 호출
       if (context === 'main' && (panAmount.y > 0 || panAmount.x > 0)) safePanBy({ x: -panAmount.x, y: -panAmount.y });
     }, [context, screenToFlowPosition, setNodes, safePanBy, getNode]);
 
   const handleSaveEditModal = (newData: object) => { if (!editingNode) return; setNodes((nds) => nds.map((node) => (node.id === editingNode.id ? { ...node, data: newData } : node))); setEditingNode(null); };
   const handleDeleteNode = (nodeId: string) => { setNodes((nds) => nds.filter((n) => n.id !== nodeId)); setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId)); }; 
   
-  // Visual Override
+  // --- Visual Override Logic ---
   const visualNodes = useMemo(() => {
     const dataOutputs = new Map<string, string>();
     for (const node of nodes) { 
@@ -126,45 +126,66 @@ export const useFlowLogic = (initialNodes: Node[], initialEdges: Edge[], context
       let visualOverride: string | null = null;
       const nodeType = node.type;
       
-      if (['variableNode', 'printNode', 'assignNode', 'operationNode', 'functionCallNode', 'functionReturnNode', 'promptNode', 'parseIntNode'].includes(nodeType || '')) {
+      // A. Array Create
+      if (nodeType === 'arrayCreateNode') {
+        const count = node.data.inputCount || 0;
+        if (count > 0) {
+          const elements: string[] = [];
+          for (let i = 0; i < count; i++) {
+            const { text } = resolveVisualValue(node.id, i, 'null');
+            elements.push(text);
+          }
+          visualOverride = `[${elements.join(', ')}]`;
+        }
+      }
+      // B. Array Modify
+      else if (nodeType === 'arrayModifyNode') {
+        const action = node.data.action || 'push';
+        if (action === 'push') {
+          const { text: arr, overridden: o1 } = resolveVisualValue(node.id, 1, node.data.arrayVar);
+          const { text: val, overridden: o2 } = resolveVisualValue(node.id, 2, node.data.valueExpr);
+          if (o1 || o2) visualOverride = `${arr}.push(${val})`;
+        } else {
+          const { text: arr, overridden: o1 } = resolveVisualValue(node.id, 1, node.data.arrayVar);
+          const { text: idx, overridden: o2 } = resolveVisualValue(node.id, 2, node.data.indexExpr);
+          const { text: val, overridden: o3 } = resolveVisualValue(node.id, 3, node.data.valueExpr);
+          if (o1 || o2 || o3) visualOverride = `${arr}[${idx}] = ${val}`;
+        }
+      }
+      // C. Array Get
+      else if (nodeType === 'arrayGetNode') {
+        const { text: arr, overridden: o1 } = resolveVisualValue(node.id, 1, node.data.arrayVar);
+        const { text: idx, overridden: o2 } = resolveVisualValue(node.id, 2, node.data.indexExpr);
+        if (o1 || o2) visualOverride = `${arr}[${idx}]`;
+      }
+      
+      // D. General Nodes (Prompt, ParseInt 포함)
+      else if (['variableNode', 'printNode', 'assignNode', 'operationNode', 'functionCallNode', 'functionReturnNode', 'promptNode', 'parseIntNode'].includes(nodeType || '')) {
         const template = node.data.expression || node.data.value || node.data.args || node.data.message || node.data.inputStr || '';
         const { text, overridden } = resolveVisualValue(node.id, 1, template);
         if (overridden) visualOverride = text;
+        
+        // OperationNode 추가 처리
+        if (nodeType === 'operationNode') {
+           const { text: L } = resolveVisualValue(node.id, 1, node.data.opLeft);
+           const { text: R } = resolveVisualValue(node.id, 2, node.data.opRight);
+           if (L || R) visualOverride = `${L || 'A'} ${node.data.op || '+'} ${R || 'B'}`;
+        }
       }
+      
+      // E. Control Nodes
       else if (['ifNode', 'whileNode'].includes(nodeType || '')) {
          const { text: L } = resolveVisualValue(node.id, 1, node.data.conditionLeft);
          const { text: R } = resolveVisualValue(node.id, 2, node.data.conditionRight);
          if (L || R) visualOverride = `${L || ''} ${node.data.conditionOp || '>'} ${R || ''}`;
-      } else if (nodeType === 'arrayCreateNode') {
-        const count = node.data.inputCount || 0;
-        if (count > 0) {
-          const elements = [];
-          for (let i = 0; i < count; i++) {
-             const { text } = resolveVisualValue(node.id, i, 'null');
-             elements.push(text);
-          }
-          visualOverride = `[${elements.join(', ')}]`;
-        }
-      } else if (nodeType === 'arrayModifyNode') {
-        const act = node.data.action || 'push';
-        if (act === 'push') {
-           const { text: arr, overridden: o1 } = resolveVisualValue(node.id, 1, node.data.arrayVar);
-           const { text: val, overridden: o2 } = resolveVisualValue(node.id, 2, node.data.valueExpr);
-           if (o1 || o2) visualOverride = `${arr}.push(${val})`;
-        } else {
-           const { text: arr, overridden: o1 } = resolveVisualValue(node.id, 1, node.data.arrayVar);
-           const { text: idx, overridden: o2 } = resolveVisualValue(node.id, 2, node.data.indexExpr);
-           const { text: val, overridden: o3 } = resolveVisualValue(node.id, 3, node.data.valueExpr);
-           if (o1 || o2 || o3) visualOverride = `${arr}[${idx}] = ${val}`;
-        }
-      } else if (nodeType === 'arrayGetNode') {
-           const { text: arr, overridden: o1 } = resolveVisualValue(node.id, 1, node.data.arrayVar);
-           const { text: idx, overridden: o2 } = resolveVisualValue(node.id, 2, node.data.indexExpr);
-           if (o1 || o2) visualOverride = `${arr}[${idx}]`;
       }
 
       const errorStyle = node.id === errorNodeId ? { border: '2px solid #D32F2F', boxShadow: '0 0 10px rgba(211, 47, 47, 0.5)' } : undefined;
-      return { ...node, style: errorStyle, data: { ...node.data, _visualOverride: visualOverride } };
+      return {
+        ...node,
+        style: errorStyle,
+        data: { ...node.data, _visualOverride: visualOverride },
+      };
     });
   }, [nodes, edges, errorNodeId]);
 
