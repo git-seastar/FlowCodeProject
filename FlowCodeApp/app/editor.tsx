@@ -12,7 +12,7 @@ import { WebView } from 'react-native-webview';
 import type { WebView as WebViewType, WebViewMessageEvent } from 'react-native-webview';
 
 // ⚠️ 중요: 개발 환경에 맞는 로컬 IP 주소인지 확인하세요!
-const WEB_APP_URL = 'http://10.20.35.88:5173/'; 
+const WEB_APP_URL = 'http://172.30.1.40:5173/'; 
 
 export default function EditorScreen() {
   const webviewRef = useRef<WebViewType>(null);
