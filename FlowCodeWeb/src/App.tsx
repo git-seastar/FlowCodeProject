@@ -287,7 +287,10 @@ function FlowEditor() {
 
   return (
     <div style={{ width: '100vw', height: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ flex: 1, pointerEvents: isModalOpen ? 'none' : 'all', opacity: isModalOpen ? 0.5 : 1 }}>
+      <div style={{ flex: 1, pointerEvents: isModalOpen ? 'none' : 'all', opacity: isModalOpen ? 0.5 : 1 ,
+        // [추가] 터치 액션 강제 (CSS가 안 먹힐 경우 대비)
+        touchAction: 'none'
+      }}>
         <ReactFlow 
           nodes={visualNodes} edges={edges} nodeTypes={nodeTypes} 
           onNodesChange={handlers.onNodesChange} onEdgesChange={handlers.onEdgesChange} 

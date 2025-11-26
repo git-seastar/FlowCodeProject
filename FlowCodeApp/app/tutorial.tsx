@@ -44,29 +44,50 @@ const steps: Step[] = [
 
 const stageOverview = [
   {
-    title: "Stage 1 · 직선 흐름 만들기",
+    title: "Stage 1 · Hello, FlowCode",
     description:
-      "시작 → 변수 선언 → 출력처럼, 기본적인 직선 흐름을 노드로 구성하고 실행 순서를 익히는 단계입니다.",
+      "시작 노드와 출력 노드를 연결하여 실행했을 때 정확히 Hello, FlowCode를 출력하는 문제입니다.",
   },
   {
-    title: "Stage 2 · 변수와 데이터 흐름",
+    title: "Stage 2 · Square the Number",
     description:
-      "변수 선언 노드와 출력 노드를 연결해, 값이 어떻게 저장되고 다른 노드에서 사용되는지 확인하는 단계입니다.",
+      "하나의 정수를 입력받아 그 수의 제곱 값을 계산하고 출력하는 기본 연산 문제입니다.",
+  },
+
+  {
+    title: "Stage 3 · Merge Strings",
+    description:
+      "두 문자열을 이어 붙여 하나의 문자열로 만들고 출력하는 문제입니다.",
   },
   {
-    title: "Stage 3 · 조건 분기(if) 구성",
+    title: "Stage 4 · Score & Grade",
     description:
-      "조건 노드를 사용해 true/false에 따라 서로 다른 노드로 흐름을 보내는 분기 구조를 만드는 단계입니다.",
+      "점수를 입력받아 PASS/NON PASS 여부와 A~F 등급을 판정해 출력하는 조건문 문제입니다.",
   },
   {
-    title: "Stage 4 · 반복 흐름(for/while)",
-    description:
-      "반복 노드를 사용해 같은 블록을 여러 번 실행하는 흐름을 구성하고, 반복 시작과 종료를 노드 연결로 표현하는 단계입니다.",
-  },
-  {
-    title: "Stage 5 · 종합 흐름 설계",
+    title: "Stage 5 · Sum of List",
     description:
       "변수, 조건, 반복, 출력 노드를 조합해 하나의 작은 프로그램 흐름도를 설계하고, 실제 코드와 실행 결과를 함께 확인하는 단계입니다.",
+  },
+  {
+    title: "Stage 6 · Repeat String",
+    description:
+      "특정 문자열을 지정된 횟수만큼 반복하여 출력하는 문제입니다.",
+  },
+  {
+    title: "Stage 7 · Star Pyramid",
+    description:
+      "중첩 반복문을 사용해 별(*) 문자를 이용해 피라미드 형태를 출력하는 문제입니다.",
+  },
+  {
+    title: "Stage 8 · Fibonacci Sequence",
+    description:
+      "피보나치 수열의 규칙을 이용해 원하는 위치의 값 또는 일정 개수의 수열을 만들어 출력하는 문제입니다.",
+  },
+  {
+    title: "Stage 9 · Recursive Function",
+    description:
+      "재귀 호출을 이용해 문제를 해결하는 스테이지입니다. 종료 조건과 반복 호출 흐름을 함께 구성해야 합니다.",
   },
 ];
 

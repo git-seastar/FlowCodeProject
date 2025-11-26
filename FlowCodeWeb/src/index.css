@@ -28,6 +28,21 @@ body {
   place-items: center;
   min-width: 320px;
   min-height: 100vh;
+
+  /* 👇 [추가] iOS 터치 문제 해결을 위한 필수 스타일 👇 */
+  
+  /* 1. 시스템의 기본 스크롤/줌 동작 무효화 (React Flow가 제어하도록 함) */
+  touch-action: none;
+  
+  /* 2. 텍스트 선택 방지 (드래그 시 파란색 블록 생기는 것 방지) */
+  -webkit-user-select: none;
+  user-select: none;
+  
+  /* 3. 롱프레스 시 나오는 컨텍스트 메뉴(복사/공유) 방지 */
+  -webkit-touch-callout: none;
+  
+  /* 4. 탭 하이라이트 색상 제거 (선택 시 번쩍이는 효과 제거) */
+  -webkit-tap-highlight-color: transparent;
 }
 
 h1 {

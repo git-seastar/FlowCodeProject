@@ -46,35 +46,33 @@ export const STAGES: StageInfo[] = [
 
   {
     id: 3,
-    title: "Stage 3 · Merge Strings",
-    subtitle: "문자열 병합",
+    title: "Stage 3 · bring String to Life",
+    subtitle: "문장 생동감 더하기",
     concept:
-      "두 문자열을 이어 붙여 하나의 문자열로 만들고 출력하는 문제입니다.",
+      "입력받은 문자열에 느낌표를 붙여 출력하는 문제입니다.",
     steps: [
-      "두 개의 문자열 변수를 준비합니다.",
-      "연산 노드에서 문자열 결합 흐름을 구성하세요.",
+      "문자열 변수를 준비합니다.",
+      "느낌표를 붙여 새로운 문자열을 만드세요.",
       "출력 노드에서는 결합된 문자열 한 줄만 출력되도록 설정합니다.",
     ],
     example: "문자열을 + 연산으로 결합하는 방식을 떠올리면 도움이 됩니다.",
-    testCases: ["-1", "-1", "-1", "-1", "-1"],
-    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
+    testCases: ["React", "Native", "Flow", "Coding", "String"],
+    answers: ["React!", "Native!", "Flow!", "Coding!", "String!"],
   },
 
   {
     id: 4,
-    title: "Stage 4 · Score & Grade",
+    title: "Stage 4 · PASS/NON PASS",
     subtitle: "성적 판정",
     concept:
-      "점수를 입력받아 PASS/NON PASS 여부와 A~F 등급을 판정해 출력하는 조건문 문제입니다.",
+      "점수를 입력받아 PASS/NON PASS 여부를 판정해 출력하는 조건문 문제입니다.",
     steps: [
       "점수를 입력받아 변수에 저장합니다.",
       "60점 이상이면 PASS, 아니면 NON PASS를 출력합니다.",
-      "점수 구간별로 알맞은 등급(Grade)을 출력하는 흐름을 구성합니다.",
-      "PASS 여부와 Grade는 각각 별도로 출력됩니다.",
     ],
-    example: "조건문을 두 단계로 나누어 PASS 여부와 Grade를 결정하는 흐름을 구성해보세요.",
-    testCases: ["-1", "-1", "-1", "-1", "-1"],
-    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
+    example: "조건문을 두 단계로 나누어 PASS 여부를 결정하는 흐름을 구성해보세요.",
+    testCases: ["12", "63", "60", "91", "34"],
+    answers: ["NON PASS", "PASS", "PASS", "PASS", "NON PASS"],
   },
 
   {
@@ -99,36 +97,51 @@ export const STAGES: StageInfo[] = [
     title: "Stage 6 · Repeat String",
     subtitle: "문자 반복",
     concept:
-      "특정 문자열을 지정된 횟수만큼 반복하여 출력하는 문제입니다.",
+      "특정 문자열(당근)을 지정된 횟수만큼 반복하여 출력하는 문제입니다.",
     steps: [
-      "문자열 변수와 반복 횟수를 준비하세요.",
-      "반복문 또는 문자열 반복 기능을 이용해 결과 문자열을 만듭니다.",
+      "반복 횟수를 입력받으세요.",
+      "반복문을 이용해 결과 문자열을 만듭니다.",
       "최종 문자열만 출력되도록 흐름을 구성합니다.",
     ],
-    example: '같은 문자열을 여러 번 이어 붙이는 구조를 구현해보세요.',
-    testCases: ["-1", "-1", "-1", "-1", "-1"],
-    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
+    example: '같은 문자열(당근)을 여러 번 이어 붙이는 구조를 구현해보세요.',
+    testCases: ["1", "7", "4", "3", "9"],
+    answers: ["당근", "당근당근당근당근당근당근당근", "당근당근당근당근", "당근당근당근", "당근당근당근당근당근당근당근당근당근"],
   },
 
   {
     id: 7,
-    title: "Stage 7 · Star Pyramid",
-    subtitle: "별 피라미드",
+    title: "Stage 7 · factorial",
+    subtitle: "팩토리얼",
     concept:
-      "중첩 반복문을 사용해 별(*) 문자를 이용해 피라미드 형태를 출력하는 문제입니다.",
+      "반복문을 이용해 입력된 숫자의 팩토리얼 값을 출력하는 문제입니다.",
     steps: [
-      "피라미드 높이 N을 변수로 준비합니다.",
-      "각 줄마다 공백 수와 별 개수를 계산하는 흐름을 만듭니다.",
-      "줄 단위로 출력되도록 반복문을 구성하세요.",
+      "팩토리얼을 취할 값을 입력받아 정수로 변환시킵니다.",
+      "각 단계의 값이 곱해지도록 반복문을 구성하세요.",
     ],
-    example: "각 줄마다 '공백 + 별' 조합으로 한 줄의 문자열을 만들면 됩니다.",
-    testCases: ["-1", "-1", "-1", "-1", "-1"],
-    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
+    example: "각 반복마다 곱할 값이 1씩 줄어들도록 구현해보세요.",
+    testCases: ["1", "2", "4", "5", "7"],
+    answers: ["1", "2", "24", "120", "5040"],
   },
 
   {
     id: 8,
-    title: "Stage 8 · Fibonacci Sequence",
+    title: "Stage 8 · Repeat character",
+    subtitle: "문자 반복",
+    concept:
+      "숫자(1~9)와 문자(a~z)가 연속으로 붙어있는 문자열을 입력받아, 해당 문자를 숫자만큼 반복하여 출력하는 문제입니다.",
+    steps: [
+      "원소 추출 노드를 활용해 입력된 문자열에서 숫자와 문자를 분리합니다.",
+      "반복문을 사용해 문자를 숫자만큼 반복하여 새로운 문자열을 만듭니다.",
+    ],
+    example:
+      "문자열은 숫자와 문자 한 쌍, 2칸으로만 이루어져 있음을 기억하세요.",
+      testCases: ["2a", "7b", "4c", "1f", "5z"],
+    answers: ["aa", "bbbbbbb", "cccc", "f", "zzzzz"],
+  },
+
+  {
+    id: 9,
+    title: "Stage 9 · Fibonacci Sequence",
     subtitle: "피보나치",
     concept:
       "피보나치 수열의 규칙을 이용해 원하는 위치의 값 또는 일정 개수의 수열을 만들어 출력하는 문제입니다.",
@@ -139,23 +152,6 @@ export const STAGES: StageInfo[] = [
     ],
     example:
       "이전 두 값을 더해 다음 값을 구하는 규칙을 흐름으로 구현해보세요.",
-      testCases: ["-1", "-1", "-1", "-1", "-1"],
-    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
-  },
-
-  {
-    id: 9,
-    title: "Stage 9 · Recursive Function",
-    subtitle: "재귀 함수",
-    concept:
-      "재귀 호출을 이용해 문제를 해결하는 스테이지입니다. 종료 조건과 반복 호출 흐름을 함께 구성해야 합니다.",
-    steps: [
-      "자기 자신을 다시 호출하는 함수 흐름을 만듭니다.",
-      "무한 재귀가 발생하지 않도록 종료 조건(Base Case)을 반드시 설정하세요.",
-      "재귀 호출을 통해 원하는 값을 계산하거나 출력하세요.",
-    ],
-    example:
-      "함수가 자신을 호출하면서 값 또는 카운터를 감소시키는 구조를 떠올려보세요.",
       testCases: ["-1", "-1", "-1", "-1", "-1"],
     answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
   },

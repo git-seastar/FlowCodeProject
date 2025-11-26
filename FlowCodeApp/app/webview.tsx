@@ -81,6 +81,15 @@ export default function WebScreen() {
         onMessage={handleMessage}
         javaScriptEnabled={true}
         startInLoadingState
+
+        // 👇 [추가] iOS 제스처 충돌 방지 설정
+        bounces={false}            // iOS 특유의 스크롤 바운스(고무줄) 효과 제거
+        scrollEnabled={false}      // 웹뷰 자체 스크롤 비활성화 (React Flow가 내부 스크롤 처리)
+        overScrollMode="never"     // 안드로이드 오버스크롤 효과 제거
+        
+        // (선택) 데이터 감지 비활성화 (전화번호 자동 링크 등 방지)
+        dataDetectorTypes="none"
+
         renderLoading={() => (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#020617" }}>
             <ActivityIndicator size="large" color="#6366f1" />
