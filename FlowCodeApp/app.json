@@ -1,10 +1,14 @@
 {
   "expo": {
+    "name": "FlowCodeApp",
+    "slug": "FlowCodeApp",
     "scheme": "acme",
     "plugins": [
       "expo-router"
     ],
-    "name": "FlowCodeApp",
-    "slug": "FlowCodeApp"
+    "android": {
+      "package": "com.flowcode.app",
+      "usesCleartextTraffic": true
+    }
   }
 }

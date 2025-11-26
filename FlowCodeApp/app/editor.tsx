@@ -1,63 +1,93 @@
 /**
  * @file editor.tsx
- * @description (V15.0 - Dumb Container)
- * 웹 앱을 표시하고 초기 핸드셰이크(NATIVE_IS_READY)만 수행하는 단순 컨테이너입니다.
- * 모든 컴파일 및 실행 로직은 웹(React Flow) 측으로 위임되었습니다.
+ * @description (V15.4 - Final HTTP Bridge Config)
  */
 
-import React, { useRef } from 'react';
-import { SafeAreaView, StyleSheet, Alert } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { SafeAreaView, StyleSheet, Alert, View, Text, TouchableOpacity } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { WebView as WebViewType, WebViewMessageEvent } from 'react-native-webview';
 
-// ⚠️ 중요: 개발 환경에 맞는 로컬 IP 주소인지 확인하세요!
-const WEB_APP_URL = 'http://10.20.35.88:5173/'; 
+// 🚨 주의: Ngrok을 쓴다면 여기를 'https://...' 주소로 바꿔야 함
+const WEB_APP_URL = 'http://172.30.1.21:5173/'; 
 
 export default function EditorScreen() {
   const webviewRef = useRef<WebViewType>(null);
-  
-  // [제거] const compiledCodeRef = useRef<string | null>(null);
+  const [loadStatus, setLoadStatus] = useState<'INIT' | 'LOADING' | 'LOADED' | 'ERROR'>('INIT');
+  const [errorDesc, setErrorDesc] = useState<string>('');
 
-  // [V15.0] 메시지 핸들러
-  // 현재는 웹에서 네이티브로 보내는 요청(컴파일 등)이 없으므로 로그만 남깁니다.
   const handleMessage = (event: WebViewMessageEvent) => {
-    console.log("[LOG] 📱 Native (V15.0): 웹으로부터 메시지 수신 (무시됨):", event.nativeEvent.data);
+    try {
+      const data = JSON.parse(event.nativeEvent.data);
+      if (data.type === 'CONSOLE') {
+        console.log(`[WebView] ${data.payload}`);
+        return;
+      }
+      console.log("[Native] Received:", data.type);
+      if (data.type === 'JUDGE_RESULT') {
+        Alert.alert("채점 결과", `결과: ${data.payload.join(', ')}`);
+      }
+    } catch (e) {
+      // JSON 파싱 에러는 무시
+    }
   };
 
-  // [V15.0] 웹뷰 로드 완료 핸들러
-  // 웹 앱이 로드되면 네이티브가 준비되었음을 알립니다.
-  const handleLoadEnd = () => {
-    console.log("[LOG] 📱 Native (V15.0): WebView 로드 완료. 'NATIVE_IS_READY' 전송.");
-    webviewRef.current?.postMessage(JSON.stringify({ type: 'NATIVE_IS_READY' }));
+  const sendTest = () => {
+    webviewRef.current?.postMessage(JSON.stringify({ type: 'SET_TEST_CASES', payload: [['10', '20']] }));
+    Alert.alert("전송", "테스트 케이스를 전송했습니다.");
+  };
+
+  const runJudge = () => {
+    webviewRef.current?.postMessage(JSON.stringify({ type: 'RUN_JUDGE' }));
   };
 
   return (
-    // SafeAreaView를 사용하여 노치 및 하단 제스처 영역을 안전하게 확보합니다.
     <SafeAreaView style={styles.container}>
+      <View style={styles.debugBar}>
+        <Text style={styles.debugText}>{loadStatus}</Text>
+        <View style={{flexDirection:'row', gap: 10}}>
+           <TouchableOpacity onPress={sendTest} style={styles.btn}><Text style={styles.btnText}>Set Test</Text></TouchableOpacity>
+           <TouchableOpacity onPress={runJudge} style={[styles.btn, {backgroundColor:'#f59e0b'}]}><Text style={styles.btnText}>Run Judge</Text></TouchableOpacity>
+        </View>
+      </View>
+
+      {loadStatus === 'ERROR' && (
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorText}>❌ 로드 실패</Text>
+          <Text style={{color:'#fff'}}>{errorDesc}</Text>
+        </View>
+      )}
+
       <WebView
         ref={webviewRef}
         source={{ uri: WEB_APP_URL }}
         onMessage={handleMessage}
-        onLoadEnd={handleLoadEnd}
-        onError={(syntheticEvent) => {
-          const { nativeEvent } = syntheticEvent;
-          console.warn('WebView error: ', nativeEvent);
-          Alert.alert('WebView Error', `Error loading URL: ${nativeEvent.description}`);
+        onLoadStart={() => setLoadStatus('LOADING')}
+        onLoadEnd={() => setLoadStatus('LOADED')}
+        onError={(e) => {
+          setLoadStatus('ERROR');
+          setErrorDesc(e.nativeEvent.description);
         }}
-        // 사용자 에이전트 설정 (필요시)
+        // [필수] 보안 해제 설정
+        originWhitelist={['*']}
+        mixedContentMode="always"
+        javaScriptEnabled={true}
+        domStorageEnabled={true}
+        allowFileAccess={true}
         userAgent="FlowCode-WebView"
-        // 디버깅 활성화 (개발 모드)
         webviewDebuggingEnabled={true}
-        // 제스처 네비게이션이 웹뷰 스크롤과 충돌하지 않도록 설정
-        overScrollMode="content" 
+        style={{ flex: 1, backgroundColor: '#1e293b' }} 
       />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0f172a', // 웹 앱 배경색과 맞추면 더 자연스럽습니다.
-  },
+  container: { flex: 1, backgroundColor: '#0f172a' },
+  debugBar: { padding: 10, backgroundColor: '#334155', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  debugText: { color: 'white', fontWeight: 'bold' },
+  btn: { backgroundColor: '#3b82f6', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4 },
+  btnText: { color: 'white', fontSize: 12 },
+  errorContainer: { position: 'absolute', top: 100, alignSelf:'center', backgroundColor: 'rgba(0,0,0,0.8)', padding: 20, borderRadius: 10 },
+  errorText: { color: 'white', fontSize: 18, fontWeight: 'bold' }
 });
