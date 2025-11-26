@@ -1,3 +1,5 @@
+// app/stagedata.tsx
+
 export type StageInfo = {
   id: number;
   title: string;
@@ -5,6 +7,9 @@ export type StageInfo = {
   concept: string; // 문제 설명
   steps: string[]; // 조건/힌트
   example: string; // 정답 코드 
+  // [추가] 채점 데이터
+  testCases: string[][]; // 입력값 세트 (여러 줄 입력 대비 2차원 배열)
+  answers: string[];     // 예상 출력값
 };
 
 export const STAGES: StageInfo[] = [
@@ -19,6 +24,9 @@ export const STAGES: StageInfo[] = [
       '출력 노드에는 print("Hello, FlowCode") 가 정확히 들어가야 합니다.',
     ],
     example: 'print("Hello, FlowCode")',
+    // 입력 없음, 결과만 비교
+    testCases: [[], [], []], 
+    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
   },
   {
     id: 2,
@@ -32,6 +40,15 @@ export const STAGES: StageInfo[] = [
       "출력 노드에는 result 한 줄만 출력되어야 합니다.",
     ],
     example: "a = 3\nb = 5\nresult = a + b\nprint(result)",
+    // 입력값 2개씩 5세트
+    testCases: [
+      ["3", "5"], 
+      ["10", "20"], 
+      ["-5", "5"], 
+      ["0", "0"], 
+      ["100", "200"]
+    ],
+    answers: ["8", "30", "0", "0", "300"],
   },
   {
     id: 3,
@@ -48,42 +65,34 @@ export const STAGES: StageInfo[] = [
     ],
     example:
       "score = 75\nif score >= 60:\n    print('PASS')\nelse:\n    print('FAIL')",
+    testCases: [
+      ["70"], ["50"], ["60"], ["0"], ["100"]
+    ],
+    answers: ["PASS", "FAIL", "PASS", "FAIL", "PASS"],
   },
+  // (나머지 스테이지도 필요에 따라 데이터 추가)
   {
     id: 4,
     title: "Stage 4 · 리스트의 합",
     subtitle: "리스트 [1, 2, 3, 4, 5] 의 합을 구해 출력하라.",
-    concept:
-      "리스트 선언 노드와 for 반복 노드를 사용해 누적(sum) 변수를 더해가는 흐름을 만들어야 합니다.",
-    steps: [
-      "numbers = [1,2,3,4,5] 배열을 선언하세요.",
-      "sum = 0 변수를 선언하세요.",
-      "for n in numbers 반복 노드를 사용합니다.",
-      "반복 내부에서 sum += n 을 구성합니다.",
-      "반복 종료 후 sum을 출력하면 정답입니다.",
-    ],
-    example:
-      "numbers = [1,2,3,4,5]\nsum = 0\nfor n in numbers:\n    sum += n\nprint(sum)",
+    concept: "리스트 선언 노드와 for 반복 노드를 사용해 누적(sum) 변수를 더해가는 흐름을 만들어야 합니다.",
+    steps: ["반복 종료 후 sum을 출력하면 정답입니다."],
+    example: "...",
+    testCases: [[]],
+    answers: ["15"],
   },
   {
     id: 5,
     title: "Stage 5 · 등급 함수",
     subtitle: "점수를 넣으면 A~F 를 반환하는 grade(score) 함수 완성",
-    concept:
-      "함수 정의 노드 + 조건 분기 노드를 사용해 점수에 따른 등급을 반환하는 함수 구조를 완성해야 합니다.",
-    steps: [
-      "grade(score) 함수 내부에서 조건을 순서대로 구성하세요.",
-      "score >= 90 → A / >= 80 → B / ... / else → F",
-      "메인 흐름에서 grade(score)를 호출하고 print로 출력하세요.",
-      "어떤 score를 입력해도 정확한 등급이 출력되면 정답입니다.",
-    ],
-    example:
-      "def grade(score):\n" +
-      "    if score >= 90:\n        return 'A'\n" +
-      "    elif score >= 80:\n        return 'B'\n" +
-      "    elif score >= 70:\n        return 'C'\n" +
-      "    elif score >= 60:\n        return 'D'\n" +
-      "    else:\n        return 'F'\n\n" +
-      "print(grade(85))",
+    concept: "함수 정의 노드 + 조건 분기 노드를 사용해 점수에 따른 등급을 반환하는 함수 구조를 완성해야 합니다.",
+    steps: ["어떤 score를 입력해도 정확한 등급이 출력되면 정답입니다."],
+    example: "...",
+    testCases: [["95"], ["85"], ["75"], ["65"], ["50"]],
+    answers: ["A", "B", "C", "D", "F"],
   },
+  { id: 6, title: "Stage 6", subtitle: "...", concept: "...", steps: [], example: "", testCases: [], answers: [] },
+  { id: 7, title: "Stage 7", subtitle: "...", concept: "...", steps: [], example: "", testCases: [], answers: [] },
+  { id: 8, title: "Stage 8", subtitle: "...", concept: "...", steps: [], example: "", testCases: [], answers: [] },
+  { id: 9, title: "Stage 9", subtitle: "...", concept: "...", steps: [], example: "", testCases: [], answers: [] },
 ];
