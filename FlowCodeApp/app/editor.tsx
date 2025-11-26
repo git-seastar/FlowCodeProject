@@ -1,14 +1,14 @@
 /**
- * @file editor.tsx
- * @description (V15.0 - Dumb Container)
- * 웹 앱을 표시하고 초기 핸드셰이크(NATIVE_IS_READY)만 수행하는 단순 컨테이너입니다.
- * 모든 컴파일 및 실행 로직은 웹(React Flow) 측으로 위임되었습니다.
+ * @file app/editor.tsx
+ * @description [수정] SafeAreaView 교체 (react-native-safe-area-context)
  */
 
 import React, { useRef } from 'react';
-import { SafeAreaView, StyleSheet, Alert } from 'react-native';
+import { StyleSheet, Alert } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { WebView as WebViewType, WebViewMessageEvent } from 'react-native-webview';
+// [수정] 라이브러리 교체
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 // ⚠️ 중요: 개발 환경에 맞는 로컬 IP 주소인지 확인하세요!
 const WEB_APP_URL = 'http://172.30.1.21:5173/'; 
@@ -16,8 +16,6 @@ const WEB_APP_URL = 'http://172.30.1.21:5173/';
 export default function EditorScreen() {
   const webviewRef = useRef<WebViewType>(null);
   
-  // [제거] const compiledCodeRef = useRef<string | null>(null);
-
   // [V15.0] 메시지 핸들러
   // 현재는 웹에서 네이티브로 보내는 요청(컴파일 등)이 없으므로 로그만 남깁니다.
   const handleMessage = (event: WebViewMessageEvent) => {
@@ -32,8 +30,9 @@ export default function EditorScreen() {
   };
 
   return (
-    // SafeAreaView를 사용하여 노치 및 하단 제스처 영역을 안전하게 확보합니다.
-    <SafeAreaView style={styles.container}>
+    // [수정] SafeAreaView를 사용하여 노치 및 하단 제스처 영역을 안전하게 확보합니다.
+    // edges 속성을 통해 상하좌우 모든 방향의 안전 영역을 적용합니다.
+    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
       <WebView
         ref={webviewRef}
         source={{ uri: WEB_APP_URL }}

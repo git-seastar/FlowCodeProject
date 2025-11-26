@@ -17,15 +17,15 @@ export const STAGES: StageInfo[] = [
     title: "Stage 1 · Hello, FlowCode",
     subtitle: "출력",
     concept:
-      '시작 노드와 출력 노드를 연결하여 실행했을 때 정확히 "Hello, FlowCode"를 출력하는 문제입니다.',
+      '시작 노드와 출력 노드를 연결하여 실행했을 때 정확히 "FlowCode"를 출력하는 문제입니다.',
     steps: [
       "시작 노드 → 출력 노드를 연결하세요.",
       "출력은 한 줄만 나와야 합니다.",
       "문자열 오타 없이 정확히 출력해야 합니다.",
     ],
-    example: 'print("Hello, FlowCode") 형태를 떠올려보세요.',
+    example: 'print("FlowCode") 형태를 떠올려보세요.',
     testCases: ["-1", "-1", "-1", "-1", "-1"],
-    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
+    answers: ["FlowCode", "FlowCode", "FlowCode", "FlowCode", "FlowCode"],
   },
 
   {
@@ -40,8 +40,8 @@ export const STAGES: StageInfo[] = [
     "계산된 제곱 값을 출력 노드에 연결하여 출력하세요.",
   ],
   example: "입력된 정수 n에 대해 n * n 연산 흐름을 구성해보세요.",
-    testCases: ["-1", "-1", "-1", "-1", "-1"],
-    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
+    testCases: ["2", "-3", "10", "1", "7"],
+    answers: ["4", "9", "100", "1", "49"]
   },
 
   {
