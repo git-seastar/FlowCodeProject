@@ -1,46 +1,75 @@
-import { Platform, View, ActivityIndicator } from "react-native";
+import React, { useRef } from "react";
+import { Platform, View, ActivityIndicator, Alert } from "react-native";
 import { WebView } from "react-native-webview";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router"; // useRouter 추가
+import { STAGES } from "./stagedata";
 
-const BASE_URL = "http://10.20.33.6:5173/"; // <- FlowCodeWeb 주소로 바꾸기
+// ⚠️ 본인의 PC IP 주소 확인
+const BASE_URL = "http://172.30.1.21:5173/"; 
 
 export default function WebScreen() {
+  const router = useRouter();
   const { stage } = useLocalSearchParams();
-  const stageParam = Array.isArray(stage) ? stage[0] : stage;
-  const url =
-    stageParam != null ? `${BASE_URL}?stage=${stageParam}` : BASE_URL;
+  const stageId = Number(Array.isArray(stage) ? stage[0] : stage);
+  const info = STAGES.find((s) => s.id === stageId);
+  
+  const webViewRef = useRef<WebView>(null);
 
-  // 웹(브라우저) 테스트용 iframe
-  if (Platform.OS === "web") {
-    return (
-      <View style={{ flex: 1 }}>
-        <iframe
-          src={url}
-          style={{
-            border: "none",
-            width: "100%",
-            height: "100%",
-          }}
-        />
-      </View>
-    );
-  }
+  const handleMessage = (event: any) => {
+    try {
+      const data = JSON.parse(event.nativeEvent.data);
+      console.log("📨 [App] Received:", data.type);
 
-  // 네이티브 앱(iOS/Android)에서는 WebView 사용
+      // 1. 웹이 준비됨 -> 문제 데이터(Test Cases) 전송
+      if (data.type === "WEB_READY") {
+        console.log("🚀 [App] Sending Test Cases...");
+        const payload = info?.testCases || ["-1", "-1", "-1", "-1", "-1"];
+        webViewRef.current?.postMessage(JSON.stringify({ 
+          type: "INIT_TEST_CASES", 
+          payload 
+        }));
+      }
+
+      // 2. 웹에서 제출 결과 수신 -> 채점 로직
+      if (data.type === "SUBMIT_RESULTS") {
+        const userOutputs = data.payload as string[]; // 유저 답안 배열
+        const correctAnswers = info?.answers || [];   // 정답 배열
+
+        console.log("📝 User Outputs:", userOutputs);
+        console.log("✅ Answers:", correctAnswers);
+
+        // 정답 비교 (공백 제거 후 비교)
+        const isCorrect = userOutputs.every((out, idx) => {
+          const ans = correctAnswers[idx];
+          // undefined 체크 및 공백 제거
+          return String(out || "").trim() === String(ans || "").trim();
+        });
+
+        if (isCorrect) {
+          Alert.alert("🎉 정답입니다!", "완벽하게 해결하셨군요.", [
+            { text: "확인", onPress: () => router.back() } // 성공 시 뒤로가기
+          ]);
+        } else {
+          Alert.alert("❌ 오답입니다", "결과가 예상과 다릅니다. 다시 시도해보세요.");
+        }
+      }
+
+    } catch (e) {
+      console.log("[Web Log]", event.nativeEvent.data);
+    }
+  };
+
   return (
     <View style={{ flex: 1 }}>
       <WebView
-        source={{ uri: url }}
+        ref={webViewRef}
+        source={{ uri: `${BASE_URL}?stage=${stageId}` }}
+        onMessage={handleMessage}
+        javaScriptEnabled={true}
         startInLoadingState
         renderLoading={() => (
-          <View
-            style={{
-              flex: 1,
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <ActivityIndicator size="large" />
+          <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#020617" }}>
+            <ActivityIndicator size="large" color="#6366f1" />
           </View>
         )}
       />

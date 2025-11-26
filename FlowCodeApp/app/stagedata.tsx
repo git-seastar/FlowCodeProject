@@ -6,6 +6,9 @@ export type StageInfo = {
   steps: string[]; // 조건
   example: string; // 힌트 
  // excode: string;
+ // [추가] 채점 데이터 (5회 분량)
+  testCases: string[]; // 입력값이 필요 없으면 "-1"
+  answers: string[];   // 기대하는 정답 문자열
 };
 
 export const STAGES: StageInfo[] = [
@@ -21,6 +24,8 @@ export const STAGES: StageInfo[] = [
       "문자열 오타 없이 정확히 출력해야 합니다.",
     ],
     example: 'print("Hello, FlowCode") 형태를 떠올려보세요.',
+    testCases: ["-1", "-1", "-1", "-1", "-1"],
+    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
   },
 
   {
@@ -35,6 +40,8 @@ export const STAGES: StageInfo[] = [
       "합산된 값을 출력하세요.",
     ],
     example: "두 정수 a, b를 더한 결과를 출력하는 흐름을 만들어보세요.",
+    testCases: ["-1", "-1", "-1", "-1", "-1"],
+    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
   },
 
   {
@@ -49,6 +56,8 @@ export const STAGES: StageInfo[] = [
       "출력 노드에서는 결합된 문자열 한 줄만 출력되도록 설정합니다.",
     ],
     example: "문자열을 + 연산으로 결합하는 방식을 떠올리면 도움이 됩니다.",
+    testCases: ["-1", "-1", "-1", "-1", "-1"],
+    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
   },
 
   {
@@ -64,6 +73,8 @@ export const STAGES: StageInfo[] = [
       "PASS 여부와 Grade는 각각 별도로 출력됩니다.",
     ],
     example: "조건문을 두 단계로 나누어 PASS 여부와 Grade를 결정하는 흐름을 구성해보세요.",
+    testCases: ["-1", "-1", "-1", "-1", "-1"],
+    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
   },
 
   {
@@ -79,6 +90,8 @@ export const STAGES: StageInfo[] = [
       "반복이 종료되면 total 값을 출력하세요.",
     ],
     example: "리스트의 값을 순서대로 순회하며 누적하는 패턴을 떠올려보세요.",
+    testCases: ["-1", "-1", "-1", "-1", "-1"],
+    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
   },
 
   {
@@ -93,6 +106,8 @@ export const STAGES: StageInfo[] = [
       "최종 문자열만 출력되도록 흐름을 구성합니다.",
     ],
     example: '같은 문자열을 여러 번 이어 붙이는 구조를 구현해보세요.',
+    testCases: ["-1", "-1", "-1", "-1", "-1"],
+    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
   },
 
   {
@@ -107,6 +122,8 @@ export const STAGES: StageInfo[] = [
       "줄 단위로 출력되도록 반복문을 구성하세요.",
     ],
     example: "각 줄마다 '공백 + 별' 조합으로 한 줄의 문자열을 만들면 됩니다.",
+    testCases: ["-1", "-1", "-1", "-1", "-1"],
+    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
   },
 
   {
@@ -122,6 +139,8 @@ export const STAGES: StageInfo[] = [
     ],
     example:
       "이전 두 값을 더해 다음 값을 구하는 규칙을 흐름으로 구현해보세요.",
+      testCases: ["-1", "-1", "-1", "-1", "-1"],
+    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
   },
 
   {
@@ -137,5 +156,7 @@ export const STAGES: StageInfo[] = [
     ],
     example:
       "함수가 자신을 호출하면서 값 또는 카운터를 감소시키는 구조를 떠올려보세요.",
+      testCases: ["-1", "-1", "-1", "-1", "-1"],
+    answers: ["Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode", "Hello, FlowCode"],
   },
 ];

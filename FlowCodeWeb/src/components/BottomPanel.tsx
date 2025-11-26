@@ -1,31 +1,32 @@
 /**
  * @file src/components/BottomPanel.tsx
- * @version V30.0-Final-Fix
- * @description [Fix] 'BottomPanelProps' 인터페이스 속성 누락 수정.
- * - consoleOutput, onRunCode 등 필수 Props 정의 복구.
- * - 입력 시스템(isWaitingInput) Props 포함.
+ * @version V31.5-Submit-Button
+ * @description [추가] 제출(Submit) 버튼 추가 및 UI 레이아웃 개선.
  */
 import React, { useState } from 'react';
 import { NodeList } from './NodeList';
 import { formatCode, highlightCode, addLineNumbers } from '../utils/codeFormatter';
 
-// [수정] 생략되었던 모든 Props를 명시적으로 정의
 interface BottomPanelProps {
   consoleOutput: string; 
   onRunCode: () => void;     
   onSaveCode: () => void;    
   onAddNode: (nodeType: string, data: object) => void;
+  
+  // [New] 제출 버튼 핸들러
+  onSubmit: () => void;
+
   activeTab: string;
   setActiveTab: (tab: string) => void;
   
-  // [V30.0 신규] 입력 대기 관련
+  // 입력 대기 관련
   isWaitingInput?: boolean;
   inputMessage?: string;
   onUserInput?: (val: string) => void;
 }
 
 export function BottomPanel({ 
-  consoleOutput, onRunCode, onSaveCode, onAddNode, 
+  consoleOutput, onRunCode, onSaveCode, onAddNode, onSubmit, // [New] onSubmit 추가
   activeTab, setActiveTab,
   isWaitingInput, inputMessage, onUserInput 
 }: BottomPanelProps) {
@@ -53,7 +54,8 @@ export function BottomPanel({
   const renderContent = () => {
     const content = consoleOutput || '// "실행" 버튼을 눌러주세요.';
     
-    if (content.startsWith('✅') || content.startsWith('🚨') || content.startsWith('컴파일') || content.startsWith('실행') || content.startsWith('Running')) {
+    // 로그 메시지나 채점 진행 메시지('🚀')가 포함된 경우 스타일 적용
+    if (content.startsWith('✅') || content.startsWith('🚨') || content.startsWith('컴파일') || content.startsWith('실행') || content.startsWith('Running') || content.startsWith('🚀')) {
       return (
         <div style={{ 
           color: content.startsWith('🚨') ? '#ff6b6b' : '#ffffff',
@@ -126,6 +128,7 @@ export function BottomPanel({
             )}
             
             <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+              {/* 실행 버튼 */}
               <button 
                 onClick={onRunCode} 
                 disabled={isWaitingInput}
@@ -133,6 +136,17 @@ export function BottomPanel({
               >
                 {isWaitingInput ? '입력 대기 중...' : '▶️ 실행 (Run)'}
               </button>
+
+              {/* [New] 제출 버튼 */}
+              <button 
+                onClick={onSubmit} 
+                disabled={isWaitingInput}
+                style={{ flex: 2, padding: '10px', fontSize: '16px', background: '#6366f1', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold' }}
+              >
+                🚀 제출 (Submit)
+              </button>
+
+              {/* 저장 버튼 */}
               <button 
                 onClick={onSaveCode} 
                 style={{ flex: 1, padding: '10px', fontSize: '16px', background: '#6c757d', color: 'white', border: 'none', borderRadius: '4px' }}>
