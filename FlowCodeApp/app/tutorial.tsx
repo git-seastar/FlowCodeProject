@@ -1,279 +1,206 @@
-import React, { useEffect, useRef } from "react";
+import React, { useRef, useEffect } from "react";
 import {
   View,
   Text,
-  StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  StyleSheet,
   Animated,
+  Image,
+  Platform,
 } from "react-native";
+import { TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
-
-type Step = {
-  title: string;
-  description: string;
-};
-// 튜토리얼 수정 예정
-const steps: Step[] = [
-  {
-    title: "1. 캔버스와 노드 구조 이해하기",
-    description:
-      "가운데 큰 화면은 노드를 배치하는 캔버스입니다. 시작, 변수, 출력, 조건, 반복 같은 노드들을 올려 두고, 이들을 선으로 연결해 하나의 흐름을 만듭니다."
-  },
-  {
-    title: "2. 노드의 포트(연결점) 살펴보기",
-    description:
-      "각 노드 좌우에 있는 작은 동그라미가 포트입니다. 왼쪽 포트는 이전 단계에서 들어오는 흐름, 오른쪽 포트는 다음 단계로 나가는 흐름을 의미합니다. 포트끼리만 연결할 수 있습니다."
-  },
-  {
-    title: "3. 시작 → 처리 → 출력 흐름 만들기",
-    description:
-      "가장 기본 흐름은 시작 노드에서 출발해, 여러 처리 노드(변수, 연산, 함수 호출 등)를 거쳐 출력 노드로 끝나는 구조입니다. 시작 노드의 오른쪽 포트에서 드래그해 다음 노드의 왼쪽 포트에 연결해 보세요."
-  },
-  {
-    title: "4. 분기(조건)와 반복 다루기",
-    description:
-      "조건 노드를 사용하면 true/false에 따라 다른 노드로 흐름을 보낼 수 있습니다. 반복 구조에서는 같은 블록을 여러 번 실행하도록 흐름을 되돌려 연결합니다. 화살표 방향이 곧 프로그램의 실행 순서입니다."
-  },
-  {
-    title: "5. 실행 결과로 흐름 검증하기",
-    description:
-      "노드를 배치·연결한 뒤 실행하면, 실제 파이썬 코드로 변환되어 결과가 출력됩니다. 예상한 흐름대로 실행되지 않으면, 어떤 노드가 어디로 연결되어 있는지 다시 한 번 흐름도를 확인해 보세요."
-  },
-];
-
-const stageOverview = [
-  {
-    title: "Stage 1 · Hello, FlowCode",
-    description:
-      "시작 노드와 출력 노드를 연결하여 실행했을 때 정확히 Hello, FlowCode를 출력하는 문제입니다.",
-  },
-  {
-    title: "Stage 2 · Square the Number",
-    description:
-      "하나의 정수를 입력받아 그 수의 제곱 값을 계산하고 출력하는 기본 연산 문제입니다.",
-  },
-
-  {
-    title: "Stage 3 · Merge Strings",
-    description:
-      "두 문자열을 이어 붙여 하나의 문자열로 만들고 출력하는 문제입니다.",
-  },
-  {
-    title: "Stage 4 · Score & Grade",
-    description:
-      "점수를 입력받아 PASS/NON PASS 여부와 A~F 등급을 판정해 출력하는 조건문 문제입니다.",
-  },
-  {
-    title: "Stage 5 · Sum of List",
-    description:
-      "변수, 조건, 반복, 출력 노드를 조합해 하나의 작은 프로그램 흐름도를 설계하고, 실제 코드와 실행 결과를 함께 확인하는 단계입니다.",
-  },
-  {
-    title: "Stage 6 · Repeat String",
-    description:
-      "특정 문자열을 지정된 횟수만큼 반복하여 출력하는 문제입니다.",
-  },
-  {
-    title: "Stage 7 · Star Pyramid",
-    description:
-      "중첩 반복문을 사용해 별(*) 문자를 이용해 피라미드 형태를 출력하는 문제입니다.",
-  },
-  {
-    title: "Stage 8 · Fibonacci Sequence",
-    description:
-      "피보나치 수열의 규칙을 이용해 원하는 위치의 값 또는 일정 개수의 수열을 만들어 출력하는 문제입니다.",
-  },
-  {
-    title: "Stage 9 · Recursive Function",
-    description:
-      "재귀 호출을 이용해 문제를 해결하는 스테이지입니다. 종료 조건과 반복 호출 흐름을 함께 구성해야 합니다.",
-  },
-];
-
-
-const AnimatedScrollView = Animated.createAnimatedComponent(ScrollView);
 
 export default function TutorialScreen() {
   const router = useRouter();
 
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(10)).current;
-
+  const fade = useRef(new Animated.Value(0)).current;
+  const slide = useRef(new Animated.Value(14)).current;
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(opacity, {
+      Animated.timing(fade, {
         toValue: 1,
-        duration: 300,
+        duration: 450,
         useNativeDriver: true,
       }),
-      Animated.timing(translateY, {
+      Animated.timing(slide, {
         toValue: 0,
-        duration: 300,
+        duration: 450,
         useNativeDriver: true,
       }),
     ]).start();
-  }, [opacity, translateY]);
-
-  const goToStages = () => {
-    router.push("/stages");
-  };
+  }, []);
 
   return (
     <View style={styles.screen}>
-      <AnimatedScrollView
-        style={{ opacity, transform: [{ translateY }] }}
+      <Animated.ScrollView
+        style={{
+          opacity: fade,
+          transform: [{ translateY: slide }],
+        }}
         contentContainerStyle={styles.container}
       >
-        <Text style={styles.mainTitle}>튜토리얼</Text>
-        <Text style={styles.mainSubtitle}>
+        {/* HEADER */}
+        <Text style={styles.header}>FlowCode 튜토리얼</Text>
+        <Text style={styles.subheader}>
+          단계별 카드로 쉽게 배우는 FlowCode
         </Text>
-        {/* 단계별 설명 */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>HOW</Text>
-          {steps.map((step, index) => (
-            <View key={index} style={styles.stepCard}>
-              <View style={styles.iconCircle}>
-                <Text style={styles.iconText}>{step.icon}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.stepTitle}>{step.title}</Text>
-                <Text style={styles.stepDescription}>{step.description}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-        {/* 스테이지 소개 */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>스테이지 구성</Text>
-          {stageOverview.map((stage, index) => (
-            <View key={index} style={styles.stageCard}>
-              <Text style={styles.stageTitle}>{stage.title}</Text>
-              <Text style={styles.stageDescription}>{stage.description}</Text>
-            </View>
-          ))}
-        </View>
-        {/* 스테이지로 이동 버튼 */}
-        <View style={styles.bottomArea}>
-          <Text style={styles.bottomText}>
-            Tutorial end!{"\n"}
-            Start Real Stage
-          </Text>
 
-          <TouchableOpacity style={styles.startButton} onPress={goToStages}>
-            <Text style={styles.startButtonText}>
-              Tutorial end
-            </Text>
+        {/* CARD 1 */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>① 노드를 클릭하여 배치하기</Text>
+
+          <Image
+            source={
+              Platform.OS === "web"
+                ? "/drag-node.gif"
+                : require("../app/assets/tutorial/drag-node.gif")
+            }
+            style={styles.gif}
+          />
+
+          <Text style={styles.desc}>
+            FlowCode의 기본 단위는 ‘노드’입니다. 노드는 특정한 동작을 수행하며,
+            여러 노드를 조합해 하나의 흐름을 구성합니다.
+          </Text>
+          <Text style={styles.desc}>
+            아래 메뉴에서 원하는 블록을 클릭하면 화면 중앙 캔버스에 자동으로 나타납니다.
+            배치된 노드는 드래그하여 자유롭게 위치를 조정할 수 있습니다.
+          </Text>
+          <Text style={styles.desc}>
+            노드의 종류는 입력, 출력, 연산, 조건문 등 다양하며 각 스테이지마다 필요한
+            노드 구성은 달라집니다.
+          </Text>
+        </View>
+
+        {/* CARD 2 */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>② 노드를 연결하여 흐름 만들기</Text>
+
+          <Image
+            source={
+              Platform.OS === "web"
+                ? "/connect-nodes.gif"
+                : require("../app/assets/tutorial/connect-nodes.gif")
+            }
+            style={styles.gif}
+          />
+
+          <Text style={styles.desc}>
+            FlowCode는 ‘흐름 기반 프로그래밍’입니다. 노드끼리 선으로 연결하여,
+            데이터가 어떻게 흘러가는지 시각적으로 표현합니다.
+          </Text>
+          <Text style={styles.desc}>
+            적절한 순서로 연결하면 자연스러운 프로그램 흐름이 만들어집니다.
+          </Text>
+          <Text style={styles.desc}>
+            입력 → 처리 → 출력 형태의 가장 기본적인 구조를 먼저 연습해보세요.
+          </Text>
+        </View>
+
+        {/* CARD 3 */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>③ 실행하고 결과 확인하기</Text>
+          <Image
+            source={
+              Platform.OS === "web"
+                ? "/run-flow.gif"
+                : require("../app/assets/tutorial/run-flow.gif")
+            }
+            style={styles.gif}
+          />
+          <Text style={styles.desc}>
+            연결이 완료되면 ‘실행’ 버튼을 눌러 프로그램이 실제로 어떻게 동작하는지 확인하세요.
+          </Text>
+          <Text style={styles.desc}>
+            FlowCode는 여러분이 구성한 노드를 기반으로 내부적으로 코드를 생성하여
+            결과를 출력합니다.
+          </Text>
+          <Text style={styles.desc}>
+            출력되는 값이 의도와 다르다면 노드 연결 순서 또는 입력 노드의 설정을 다시 점검해보세요.
+          </Text>
+        </View>
+
+        {/* BOTTOM CTA */}
+        <View style={styles.bottomWrap}>
+          <Text style={styles.bottomText}>튜토리얼 완료!{"\n"}스테이지로 이동해볼까요?</Text>
+
+          <TouchableOpacity
+            style={styles.startButton}
+            onPress={() => router.push("/stages")}
+          >
+            <Text style={styles.startButtonText}>스테이지 시작하기 ▷</Text>
           </TouchableOpacity>
         </View>
-      </AnimatedScrollView>
+      </Animated.ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#020617",
-  },
-  container: {
-    flexGrow: 1,
-    paddingTop: 60,
-    paddingBottom: 40,
-    paddingHorizontal: 20,
-  },
-  mainTitle: {
-    fontSize: 28,
+  screen: { flex: 1, backgroundColor: "#020617" },
+  container: { paddingTop: 60, paddingBottom: 60, paddingHorizontal: 20 },
+
+  header: {
+    fontSize: 30,
+    color: "white",
     fontWeight: "bold",
-    color: "#e5e7eb",
-    marginBottom: 8,
-  },
-  mainSubtitle: {
-    fontSize: 14,
-    color: "#9ca3af",
-    marginBottom: 24,
-    lineHeight: 22,
-  },
-  section: {
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#e5e7eb",
-    marginBottom: 12,
-  },
-  stepCard: {
-    flexDirection: "row",
-    backgroundColor: "#020617",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#1f2937",
-    padding: 12,
-    marginBottom: 10,
-  },
-  iconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 999,
-    backgroundColor: "#111827",
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 12,
-  },
-  iconText: {
-    fontSize: 22,
-  },
-  stepTitle: {
-    fontSize: 15,
-    fontWeight: "bold",
-    color: "#e5e7eb",
     marginBottom: 4,
   },
-  stepDescription: {
-    fontSize: 13,
+  subheader: {
     color: "#9ca3af",
-    lineHeight: 20,
+    fontSize: 14,
+    marginBottom: 26,
   },
-  stageCard: {
-    backgroundColor: "#020617",
-    borderRadius: 14,
+
+  /* 카드 스타일 */
+  card: {
+    backgroundColor: "#0f172a",
     borderWidth: 1,
-    borderColor: "#1f2937",
-    padding: 12,
-    marginBottom: 8,
+    borderColor: "#1e293b",
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 28,
   },
-  stageTitle: {
-    fontSize: 14,
+  cardTitle: {
+    color: "white",
+    fontSize: 18,
     fontWeight: "bold",
-    color: "#e5e7eb",
-    marginBottom: 2,
+    marginBottom: 12,
   },
-  stageDescription: {
-    fontSize: 13,
-    color: "#9ca3af",
+
+  gif: {
+    width: "100%",
+    height: 220,
+    resizeMode: "contain",
+    borderRadius: 12,
+    marginBottom: 12,
   },
-  bottomArea: {
-    marginTop: 8,
-    alignItems: "center",
-  },
-  bottomText: {
+
+  desc: {
     fontSize: 14,
+    color: "#cbd5e1",
+    lineHeight: 20,
+    marginBottom: 10,
+  },
+
+  bottomWrap: { marginTop: 30, alignItems: "center" },
+  bottomText: {
     color: "#9ca3af",
     textAlign: "center",
-    marginBottom: 12,
-    lineHeight: 20,
+    fontSize: 14,
+    marginBottom: 16,
   },
   startButton: {
     backgroundColor: "#6366f1",
-    paddingHorizontal: 24,
-    paddingVertical: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 26,
     borderRadius: 999,
   },
   startButtonText: {
     color: "white",
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "bold",
   },
 });
