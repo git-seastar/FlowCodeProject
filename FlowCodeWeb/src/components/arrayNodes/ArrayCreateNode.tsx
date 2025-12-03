@@ -3,21 +3,16 @@ import { Handle, Position, useUpdateNodeInternals } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import { HandleStyles, NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';
 
-export interface ArrayCreateData {
-  varName: string;
-  inputCount?: number; 
-  value?: string;      
-  _visualOverride?: string | null;
-}
+export interface ArrayCreateData { varName: string; inputCount?: number; value?: string; _visualOverride?: string | null; }
 
 export function ArrayCreateNode({ id, data }: NodeProps<ArrayCreateData>) {
   const theme = NodeColors.arrayTeal;
   const inputCount = typeof data.inputCount === 'number' ? data.inputCount : 0;
-  
   const updateNodeInternals = useUpdateNodeInternals();
+  
+  // inputCount가 변할 때 핸들 갱신
   useEffect(() => { updateNodeInternals(id); }, [id, inputCount, updateNodeInternals]);
 
-  // [Fix] 표시 텍스트 우선순위 명확화
   let displayText = data._visualOverride;
   if (!displayText) {
     displayText = inputCount > 0 ? '[...]' : (data.value || '[]');
@@ -29,6 +24,7 @@ export function ArrayCreateNode({ id, data }: NodeProps<ArrayCreateData>) {
       background: theme.bg, border: `1px solid ${theme.border}`,
       display: 'flex', flexDirection: 'column', justifyContent: 'center', boxSizing: 'border-box', position: 'relative'
     }}>
+      {/* 동적 핸들 생성 */}
       {Array.from({ length: inputCount }).map((_, i) => {
         const leftPercent = (i + 1) * (100 / (inputCount + 1));
         return <Handle key={i} type="target" position={Position.Top} id={`data_in_${i}`} style={{ ...HandleStyles.data, left: `${leftPercent}%` }} />;

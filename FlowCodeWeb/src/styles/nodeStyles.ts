@@ -1,50 +1,37 @@
-/**
- * @file src/styles/nodeStyles.ts
- * @version V31.0-UI-Unified
- * @description [UI 통일] 모든 노드의 크기와 스타일 기준 정의.
- * - 너비: 160px (슬림), 높이: 70px (고정).
- * - box-sizing: border-box 강제.
- */
+/** @file src/styles/nodeStyles.ts */
 import React from 'react';
 
 // 1. 핸들 스타일
 const baseHandleStyle: React.CSSProperties = { width: 10, height: 10 };
 
 export const HandleStyles = {
-  code: { ...baseHandleStyle, background: '#555' }, // 코드 흐름 (회색)
-  data: { ...baseHandleStyle, background: '#3498db', borderRadius: '50%' } // 데이터 (파랑)
+  code: { ...baseHandleStyle, background: '#555' }, 
+  data: { ...baseHandleStyle, background: '#3498db', borderRadius: '50%' }
 };
 
-// 2. 라벨 스타일 (핸들 옆 텍스트)
+// 2. 라벨 스타일
 export const LabelStyle: React.CSSProperties = {
   position: 'absolute',
-  fontSize: '10px', // 폰트 조금 작게
+  fontSize: '10px',
   color: '#666',
   width: '40px',
   whiteSpace: 'nowrap',
 };
 
-// 3. [핵심] 노드 컨테이너 표준 스타일
+// 3. 노드 컨테이너 표준 스타일
 export const NodeContainerStyle: React.CSSProperties = {
-  // 크기 통일
-  width: '160px',   // [변경] 200px -> 160px (슬림)
-  height: '70px',   // [변경] 높이 고정
-  
-  // 레이아웃
+  width: '160px',
+  height: '70px',
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'center',
   alignItems: 'center',
-  
-  // 스타일
   borderRadius: '6px',
   borderWidth: '1px',
   borderStyle: 'solid',
-  fontSize: '13px', // 폰트 조정
-  
-  // 필수 설정
+  fontSize: '13px',
   position: 'relative',
-  boxSizing: 'border-box', // 테두리 포함 크기 계산
+  boxSizing: 'border-box',
   padding: '0 5px',
 };
 

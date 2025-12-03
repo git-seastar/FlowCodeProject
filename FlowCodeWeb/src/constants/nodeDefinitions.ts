@@ -1,7 +1,4 @@
-/**
- * @file src/constants/nodeDefinitions.ts
- * @version V31.0-ParseInt-Add
- */
+/** @file src/constants/nodeDefinitions.ts */
 export type NodeDefinition = { type: string; label: string; color: string; contexts: string[]; defaultData: object; };
 export interface NodeCategory { title: string; items: NodeDefinition[]; }
 
@@ -28,7 +25,6 @@ export const NODE_CATEGORIES: NodeCategory[] = [
       { type: 'variableNode', label: '변수 선언', color: 'green', contexts: ['all'], defaultData: { varName: 'myVar', value: '10' } },
       { type: 'assignNode', label: '값 할당', color: 'lightgray', contexts: ['all'], defaultData: { varName: 'myVar', value: 'input_1' } },
       { type: 'operationNode', label: '연산', color: 'orange', contexts: ['all'], defaultData: { outputVar: 'result', expression: 'A + B', opLeft: 'A', op: '+', opRight: 'B' } },
-      // [신규] 정수 변환 노드
       { type: 'parseIntNode', label: '정수 변환 (Parse Int)', color: 'orange', contexts: ['all'], defaultData: { outputVar: 'intVal', inputStr: '10' } },
     ],
   },

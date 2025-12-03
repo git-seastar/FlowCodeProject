@@ -3,17 +3,10 @@ import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import { HandleStyles, NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';
 
-export interface ArrayGetData {
-  arrayVar: string;
-  indexExpr: string;
-  outputVar: string;
-  _visualOverride?: string | null;
-}
+export interface ArrayGetData { arrayVar: string; indexExpr: string; outputVar: string; _visualOverride?: string | null; }
 
 export function ArrayGetNode({ data }: NodeProps<ArrayGetData>) {
   const theme = NodeColors.arrayTeal; 
-  
-  // [Fix] 표시 텍스트 Fallback
   let displayText = data._visualOverride;
   if (!displayText) {
     displayText = `${data.arrayVar || 'arr'}[${data.indexExpr || 'i'}]`;

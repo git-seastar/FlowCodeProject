@@ -1,9 +1,7 @@
 /**
  * @file src/components/forms/ArrayForms.tsx
- * @version V30.6-Array-Search-Fix
- * @description [수정] 
- * 1. ArrayCreateForm: 초기값(Text Init) 입력란 삭제 (기본 []).
- * 2. 모든 입력란에 SearchableSelect 적용 (변수 검색 가능).
+ * @version V30.6-Refactored
+ * @description [배열] 생성, 조회, 수정(Push/Set) 폼 컴포넌트.
  */
 import React from 'react';
 import { labelStyle, inputStyle, helpTextStyle } from '../../styles/formStyles';
@@ -16,7 +14,9 @@ interface FormProps {
   variableOptions?: string[];
 }
 
-/** [배열 생성 폼] */
+/** * [배열 생성 폼] 
+ * 동적 핸들 개수(inputCount)를 설정하여 배열 초기화 요소를 결정합니다.
+ */
 export function ArrayCreateForm({ data, onChange, variableOptions }: FormProps) {
   const inputCount = data.inputCount || 0;
   const options = variableOptions || [];
@@ -49,13 +49,13 @@ export function ArrayCreateForm({ data, onChange, variableOptions }: FormProps) 
           ? "👉 상단 핸들에 데이터를 연결하여 배열을 초기화하세요." 
           : "👉 핸들이 없으면 빈 배열 []로 생성됩니다."}
       </p>
-      
-      {/* [삭제됨] 초기값 텍스트 입력란 제거 */}
     </div>
   );
 }
 
-/** [배열 읽기 폼] */
+/** * [배열 읽기 폼] 
+ * 배열의 특정 인덱스 값을 읽어 변수에 저장합니다.
+ */
 export function ArrayGetForm({ data, onChange, isConnected, variableOptions }: FormProps) {
   const options = variableOptions || [];
   const isArrLinked = isConnected ? isConnected('data_in_1') : false;
@@ -92,13 +92,21 @@ export function ArrayGetForm({ data, onChange, isConnected, variableOptions }: F
   );
 }
 
-/** [배열 수정 폼] */
+/** * [배열 수정 폼] 
+ * Push(추가) 또는 Set(인덱스 변경) 동작을 수행합니다.
+ */
 export function ArrayModifyForm({ data, onChange, isConnected, variableOptions }: FormProps) {
   const action = data.action || 'push';
   const options = variableOptions || [];
   
+  // 연결 상태 확인 로직
   const isArrLinked = isConnected ? isConnected('data_in_1') : false;
-  const isValLinked = isConnected ? isConnected(action === 'push' ? 'data_in_2' : 'data_in_3') : false;
+  
+  // Push일 땐 값 핸들이 2번, Set일 땐 값 핸들이 3번 (2번은 인덱스)
+  const valueHandleId = action === 'push' ? 'data_in_2' : 'data_in_3';
+  const isValLinked = isConnected ? isConnected(valueHandleId) : false;
+  
+  // Set 모드일 때만 인덱스 핸들(data_in_2) 체크
   const isIdxLinked = action === 'set' ? (isConnected ? isConnected('data_in_2') : false) : false;
 
   return (
@@ -118,6 +126,7 @@ export function ArrayModifyForm({ data, onChange, isConnected, variableOptions }
         disabled={isArrLinked} 
       />
 
+      {/* Set 모드일 때만 인덱스 입력창 표시 */}
       {action === 'set' && (
         <>
           <label style={labelStyle}>인덱스 (Index):</label>

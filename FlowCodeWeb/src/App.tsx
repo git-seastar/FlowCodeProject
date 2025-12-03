@@ -1,19 +1,22 @@
 /**
  * @file src/App.tsx
- * @version V31.6-Final-Fix
- * @description [수정] initialNodes 참조 에러 해결 및 전체 로직 통합.
+ * @version V31.6-Final-Fix-Refactored
+ * @description [수정] 메인 앱 로직 통합. React Flow 설정, WebView 통신, 코드 실행기 포함.
  */
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'; 
 import ReactFlow, { Controls, Background, ReactFlowProvider } from 'reactflow'; 
-import type { Node } from 'reactflow';
 import 'reactflow/dist/style.css'; 
 
+// Components
 import { BottomPanel } from './components/BottomPanel';
 import { EditModal } from './components/EditModal';
 import { SubgraphEditor } from './components/SubgraphEditor';
+
+// Logic & Utils
 import { generateJavaScriptCode } from './compiler'; 
 import { useFlowLogic } from './hooks/useFlowLogic';
 
+// Node Components
 import { InputNode, JoinNode, BreakNode } from './components/flowNodes';
 import { VariableNode, AssignNode, OperationNode, ParseIntNode } from './components/varNodes';
 import { PrintNode, PromptNode } from './components/ioNodes';
@@ -21,11 +24,10 @@ import { IfNode, WhileNode } from './components/controlNodes';
 import { ArrayCreateNode, ArrayGetNode, ArrayModifyNode } from './components/arrayNodes';
 import { FunctionDefineNode, FunctionCallNode, FunctionStartNode, FunctionReturnNode } from './components/funcNodes';
 
-// 👇 [중요] 이 부분이 누락되면 에러가 발생합니다!
+// [중요] 초기 데이터 로드 (LocalStorage)
 const initialFlow = JSON.parse(localStorage.getItem('flowcode_save') || 'null');
 const initialNodes = initialFlow?.nodes || [];
 const initialEdges = initialFlow?.edges || [];
-// 👆 여기까지
 
 const nodeTypes = {
   input: InputNode,
@@ -40,8 +42,7 @@ const nodeTypes = {
 };
 
 /**
- * [수정됨] 코드 실행기
- * autoInputValue가 있으면 사용자 입력 대기 없이 즉시 값을 반환합니다.
+ * 코드 실행기 (Async Evaluator)
  */
 const executeAsyncCode = async (
   code: string, 
@@ -49,21 +50,21 @@ const executeAsyncCode = async (
   setInputMessage: React.Dispatch<React.SetStateAction<string>>, 
   setIsWaitingInput: React.Dispatch<React.SetStateAction<boolean>>, 
   setConsoleContent: React.Dispatch<React.SetStateAction<string>>,
-  autoInputValue?: string | null // [New] 자동 입력값
+  autoInputValue?: string | null
 ) => {
   const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
   const __output: any[] = [];
   
+  // 가상 입력 함수 (__input)
   const __input = (msg: any) => {
     return new Promise<string>((resolve) => {
-      // 1. 자동 입력 모드 (제출 시)
+      // 1. 자동 입력 모드 (채점/테스트 시)
       if (autoInputValue !== undefined && autoInputValue !== null) {
-        // -1인 경우 빈 문자열 혹은 특정 처리 (여기선 그대로 문자열 반환)
         resolve(String(autoInputValue)); 
         return;
       }
 
-      // 2. UI 입력 모드
+      // 2. UI 대기 모드 (사용자 직접 실행 시)
       const messageStr = typeof msg === 'object' ? JSON.stringify(msg) : String(msg);
       setConsoleContent((prev) => prev + `\n[입력 요청] ${messageStr}\n`);
       setInputMessage(messageStr);
@@ -97,55 +98,48 @@ function FlowEditor() {
   const inputResolverRef = useRef<((value: string) => void) | null>(null);
   const debounceTimerRef = useRef<number | null>(null); 
   
-  // [New] 테스트 케이스 저장소
-  const hiddenTestCases = useRef<string[]>([]);
+  const hiddenTestCases = useRef<string[]>([]); // 테스트 케이스 저장소
 
-  // 👇 여기서 initialNodes를 사용합니다. 위에서 정의되어 있어야 합니다.
   const { nodes, edges, visualNodes, editingNode, setErrorNodeId, setEditingNode, setNodes, handlers, reactFlowUtils } = useFlowLogic(initialNodes, initialEdges, 'main');
 
   const variableNames = useMemo(() => nodes.filter(n => n.type === 'variableNode').map(n => n.data.varName || 'myVar'), [nodes]);
   const functionNames = useMemo(() => nodes.filter(n => n.type === 'functionDefineNode').map(n => n.data.funcName || 'myFunc'), [nodes]);
 
-  // [Handshake Logic]
+  // 1. [통신] WebView Handshake
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       try {
         const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-        
         console.log("📨 [Web] Received from App:", data);
 
-        // 앱이 테스트 케이스를 보내주면 저장
         if (data.type === 'INIT_TEST_CASES') {
           hiddenTestCases.current = data.payload;
           console.log("✅ [Web] Test Cases Loaded:", hiddenTestCases.current);
         }
-
-        // 앱이 브릿지 테스트를 요청하면 응답
         if (data.type === 'BRIDGE_TEST') {
           if ((window as any).ReactNativeWebView) {
             (window as any).ReactNativeWebView.postMessage(JSON.stringify({ type: 'BRIDGE_OK' }));
           }
         }
-      } catch (err) { /* 무시 */ }
+      } catch (err) { /* ignore */ }
     };
 
     window.addEventListener("message", handleMessage);
     document.addEventListener("message", handleMessage as any);
 
-    // [중요] 웹 로딩 완료 신호 전송 -> 앱이 이걸 받으면 INIT_TEST_CASES를 보냄
     if ((window as any).ReactNativeWebView) {
       setTimeout(() => {
         (window as any).ReactNativeWebView.postMessage(JSON.stringify({ type: 'WEB_READY' }));
         console.log("🚀 [Web] Sent WEB_READY");
       }, 100);
     }
-
     return () => {
       window.removeEventListener("message", handleMessage);
       document.removeEventListener("message", handleMessage as any);
     };
   }, []);
 
+  // 2. [미리보기] 실시간 코드 프리뷰 생성
   const requestCodePreview = useCallback(() => {
     if (nodes.length === 0) return;
     try {
@@ -168,13 +162,13 @@ function FlowEditor() {
     return () => { if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current); };
   }, [nodes, edges, requestCodePreview]);
 
+  // 3. [실행] 코드 실행 핸들러 (Run)
   const handleRunCode = async () => { 
     setActiveTab('output');
     setConsoleContent('컴파일 및 실행 중...');
     setIsWaitingInput(false);
     try {
       setErrorNodeId(null); 
-      
       let jsCode = generateJavaScriptCode(nodes, edges, 'startNode');
       if (jsCode.startsWith('// 시작')) jsCode = generateJavaScriptCode(nodes, edges, 'input');
 
@@ -184,7 +178,6 @@ function FlowEditor() {
       }
       
       setConsoleContent('실행 시작...\n');
-      // 일반 실행: autoInput 없음 (undefined)
       const result = await executeAsyncCode(jsCode, inputResolverRef, setInputMessage, setIsWaitingInput, setConsoleContent, undefined);
       setConsoleContent((prev) => prev + `\n✅ 실행 완료:\n${result}`);
     } catch (error: any) { 
@@ -193,11 +186,10 @@ function FlowEditor() {
     }
   };
 
-  // [New] 제출 버튼 핸들러
+  // 4. [제출] 채점 핸들러 (Submit)
   const handleSubmit = async () => {
     if (nodes.length === 0) return alert("노드가 없습니다.");
 
-    // 코드 생성
     let jsCode = generateJavaScriptCode(nodes, edges, 'startNode');
     if (jsCode.startsWith('// 시작')) jsCode = generateJavaScriptCode(nodes, edges, 'input');
     
@@ -207,50 +199,44 @@ function FlowEditor() {
     }
 
     const testInputs = hiddenTestCases.current;
-    // 앱 연결 안된 상태면 기본값으로 테스트 (개발 편의성)
     const inputsToUse = (testInputs && testInputs.length > 0) ? testInputs : ["-1", "-1", "-1", "-1", "-1"];
 
     setConsoleContent("🚀 채점 중입니다... (5회 실행)");
     setActiveTab('output');
 
     const results: string[] = [];
-    
     try {
       for (let i = 0; i < inputsToUse.length; i++) {
         const inputVal = inputsToUse[i];
-        // 자동 입력값 주입 실행
-        const result = await executeAsyncCode(
-          jsCode, 
-          inputResolverRef, 
-          setInputMessage, 
-          setIsWaitingInput, 
-          setConsoleContent, 
-          inputVal // 이 값이 promptNode에서 사용됨
-        );
+        const result = await executeAsyncCode(jsCode, inputResolverRef, setInputMessage, setIsWaitingInput, setConsoleContent, inputVal);
         results.push(result); 
       }
 
-      // 결과 전송
       if ((window as any).ReactNativeWebView) {
-        (window as any).ReactNativeWebView.postMessage(JSON.stringify({
-          type: "SUBMIT_RESULTS",
-          payload: results
-        }));
+        (window as any).ReactNativeWebView.postMessage(JSON.stringify({ type: "SUBMIT_RESULTS", payload: results }));
       } else {
-        alert(`제출 완료 (Test):\n${JSON.stringify(results)}`);
+        alert(`제출 완료 (Test Result):\n${JSON.stringify(results)}`);
       }
-
     } catch (e: any) {
       setConsoleContent(`🚨 채점 중 오류 발생: ${e.message}`);
     }
   };
 
   const handleSaveCode = () => {
-    try { localStorage.setItem('flowcode_save', JSON.stringify(reactFlowUtils.toObject())); alert('저장 완료.'); } 
-    catch (e: any) { alert(`저장 오류: ${e.message}`); }
+    try { 
+        localStorage.setItem('flowcode_save', JSON.stringify(reactFlowUtils.toObject())); 
+        alert('저장 완료.'); 
+    } catch (e: any) { alert(`저장 오류: ${e.message}`); }
   };
 
-  const handleNodeContextMenu = useCallback((e: React.MouseEvent, node: Node) => {
+  const handleUserInput = (value: string) => {
+    if (inputResolverRef.current) {
+      inputResolverRef.current(value);
+      inputResolverRef.current = null;
+    }
+  };
+
+  const handleNodeContextMenu = useCallback((e: React.MouseEvent, node: any) => {
     if (node.type === 'functionDefineNode') { e.preventDefault(); setEditingSubgraphNodeId(node.id); } 
     else { handlers.onNodeContextMenu(e, node); }
   }, [handlers]);
@@ -263,22 +249,13 @@ function FlowEditor() {
     } : n));
     setTimeout(requestCodePreview, 100);
   };
-  
-  const handleUserInput = (value: string) => {
-    if (inputResolverRef.current) {
-      inputResolverRef.current(value);
-      inputResolverRef.current = null;
-    }
-  };
 
   const isModalOpen = !!editingSubgraphNodeId || !!editingNode;
 
   return (
     <div style={{ width: '100vw', height: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ flex: 1, pointerEvents: isModalOpen ? 'none' : 'all', opacity: isModalOpen ? 0.5 : 1 ,
-        // [추가] 터치 액션 강제 (CSS가 안 먹힐 경우 대비)
-        touchAction: 'none'
-      }}>
+      {/* 캔버스 영역 */}
+      <div style={{ flex: 1, pointerEvents: isModalOpen ? 'none' : 'all', opacity: isModalOpen ? 0.5 : 1, touchAction: 'none' }}>
         <ReactFlow 
           nodes={visualNodes} edges={edges} nodeTypes={nodeTypes} 
           onNodesChange={handlers.onNodesChange} onEdgesChange={handlers.onEdgesChange} 
@@ -290,15 +267,31 @@ function FlowEditor() {
           <Controls /><Background />
         </ReactFlow>
       </div>
+
+      {/* 하단 패널 */}
       <BottomPanel 
         onAddNode={handlers.addNode} onRunCode={handleRunCode} onSaveCode={handleSaveCode} 
-        onSubmit={handleSubmit} // [New] Prop 전달
+        onSubmit={handleSubmit}
         consoleOutput={consoleContent} activeTab={activeTab} setActiveTab={setActiveTab}
         isWaitingInput={isWaitingInput} inputMessage={inputMessage} onUserInput={handleUserInput}
       />
-      <EditModal node={editingNode} edges={edges} variableOptions={variableNames} functionOptions={functionNames} onSave={handlers.handleSaveEditModal} onClose={() => setEditingNode(null)} onDelete={handlers.handleDeleteNode} />
-      {editingSubgraphNodeId && <SubgraphEditor nodeToEdit={reactFlowUtils.getNode(editingSubgraphNodeId)!} nodeTypes={nodeTypes} functionOptions={functionNames} onClose={() => setEditingSubgraphNodeId(null)} onSave={handleSaveSubgraph} onDelete={() => { handlers.handleDeleteNode(editingSubgraphNodeId); setEditingSubgraphNodeId(null); }} />}
+
+      {/* 모달들 */}
+      <EditModal 
+        node={editingNode} edges={edges} variableOptions={variableNames} functionOptions={functionNames} 
+        onSave={handlers.handleSaveEditModal} onClose={() => setEditingNode(null)} onDelete={handlers.handleDeleteNode} 
+      />
+      
+      {editingSubgraphNodeId && (
+        <SubgraphEditor 
+            nodeToEdit={reactFlowUtils.getNode(editingSubgraphNodeId)!} nodeTypes={nodeTypes} functionOptions={functionNames} 
+            onClose={() => setEditingSubgraphNodeId(null)} 
+            onSave={handleSaveSubgraph} 
+            onDelete={() => { handlers.handleDeleteNode(editingSubgraphNodeId); setEditingSubgraphNodeId(null); }} 
+        />
+      )}
     </div>
   );
 }
+
 export default function AppWrapper() { return <ReactFlowProvider><FlowEditor /></ReactFlowProvider>; }

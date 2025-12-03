@@ -3,13 +3,7 @@ import { Handle, Position, useUpdateNodeInternals } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import { HandleStyles, NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';
 
-export interface ArrayModifyData {
-  arrayVar: string;
-  action: 'push' | 'set'; 
-  indexExpr?: string;     
-  valueExpr: string;
-  _visualOverride?: string | null;
-}
+export interface ArrayModifyData { arrayVar: string; action: 'push' | 'set'; indexExpr?: string; valueExpr: string; _visualOverride?: string | null; }
 
 export function ArrayModifyNode({ id, data }: NodeProps<ArrayModifyData>) {
   const theme = NodeColors.arrayPurple; 
@@ -18,7 +12,6 @@ export function ArrayModifyNode({ id, data }: NodeProps<ArrayModifyData>) {
   const update = useUpdateNodeInternals();
   useEffect(() => { update(id); }, [id, action, update]);
 
-  // [Fix] 표시 텍스트 Fallback
   let displayText = data._visualOverride;
   if (!displayText) {
     if (action === 'push') {
@@ -36,6 +29,7 @@ export function ArrayModifyNode({ id, data }: NodeProps<ArrayModifyData>) {
     }}>
       <Handle type="target" position={Position.Left} id="code_in" style={HandleStyles.code} />
       
+      {/* 동작(Action)에 따라 핸들 위치 조정 */}
       <Handle type="target" position={Position.Top} id="data_in_1" style={{ ...HandleStyles.data, left: action === 'push' ? '30%' : '25%' }} />
       {action === 'set' && <Handle type="target" position={Position.Top} id="data_in_2" style={{ ...HandleStyles.data, left: '50%' }} />}
       <Handle type="target" position={Position.Top} id={action === 'push' ? 'data_in_2' : 'data_in_3'} style={{ ...HandleStyles.data, left: action === 'push' ? '70%' : '75%' }} />

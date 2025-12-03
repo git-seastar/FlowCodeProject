@@ -1,46 +1,33 @@
-/**
- * @file src/components/forms/ControlForms.tsx
- * @version V30.4-Full-Dropdown
- * @description [수정] FunctionReturnForm에 SearchableSelect 적용.
- */
 import React from 'react';
 import { labelStyle, inputStyle, helpTextStyle } from '../../styles/formStyles';
 import { SearchableSelect } from '../SearchableSelect';
 
-interface FormProps {
-  data: any;
-  onChange: (key: string, value: any) => void;
-  isConnected?: (id: string) => boolean;
-  variableOptions?: string[];
-  functionOptions?: string[];
-}
-
+interface FormProps { data: any; onChange: (key: string, value: any) => void; isConnected?: (id: string) => boolean; variableOptions?: string[]; functionOptions?: string[]; }
 const VARS = ['myVar', 'score', 'result', 'input_1', 'i', 'loopIndex'];
 const OPS = ['>', '<', '==', '!=', '>=', '<='];
 
 function ConditionBuilder({ data, onChange, isConnected, variableOptions }: FormProps) {
-  const left = data.conditionLeft || ''; const op = data.conditionOp || '>'; const right = data.conditionRight || '';
   const leftConnected = isConnected ? isConnected('data_in_1') : false;
   const rightConnected = isConnected ? isConnected('data_in_2') : false;
   const options = Array.from(new Set([...(variableOptions || []), ...VARS]));
-
+  
   const update = (field: string, val: string) => {
     onChange(field, val);
-    const l = field === 'conditionLeft' ? val : left;
-    const o = field === 'conditionOp' ? val : op;
-    const r = field === 'conditionRight' ? val : right;
+    const l = field === 'conditionLeft' ? val : (data.conditionLeft||'');
+    const o = field === 'conditionOp' ? val : (data.conditionOp||'>');
+    const r = field === 'conditionRight' ? val : (data.conditionRight||'');
     const displayL = leftConnected ? '(Link)' : l;
     const displayR = rightConnected ? '(Link)' : r;
-    onChange('condition', `${displayL} ${o} ${displayR}`); 
+    onChange('condition', `${displayL} ${o} ${displayR}`);
   };
 
   return (
     <div style={{ marginTop: '5px', padding: '10px', background: '#f9f9f9', border: '1px solid #eee' }}>
       <label style={labelStyle}>조건 만들기:</label>
       <div style={{ display: 'flex', gap: '5px', alignItems: 'center', marginBottom: '5px' }}>
-        <div style={{ flex: 2 }}><SearchableSelect value={left} onChange={(v) => update('conditionLeft', v)} options={options} placeholder="" disabled={leftConnected} /></div>
-        <div style={{ flex: 1, minWidth: '60px' }}><select value={op} onChange={(e) => update('conditionOp', e.target.value)} style={{ ...inputStyle, padding: '8px 2px', textAlign: 'center', cursor: 'pointer' }}>{OPS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
-        <div style={{ flex: 2 }}><SearchableSelect value={right} onChange={(v) => update('conditionRight', v)} options={options} placeholder="" disabled={rightConnected} /></div>
+        <div style={{ flex: 2 }}><SearchableSelect value={data.conditionLeft||''} onChange={(v) => update('conditionLeft', v)} options={options} disabled={leftConnected} /></div>
+        <div style={{ flex: 1, minWidth: '60px' }}><select value={data.conditionOp||'>'} onChange={(e) => update('conditionOp', e.target.value)} style={{ ...inputStyle, padding: '8px 2px', textAlign: 'center' }}>{OPS.map(o => <option key={o} value={o}>{o}</option>)}</select></div>
+        <div style={{ flex: 2 }}><SearchableSelect value={data.conditionRight||''} onChange={(v) => update('conditionRight', v)} options={options} disabled={rightConnected} /></div>
       </div>
       <p style={helpTextStyle}>* 선을 연결하면 입력창이 잠깁니다.</p>
     </div>
@@ -51,38 +38,35 @@ export function IfForm(props: FormProps) { return <ConditionBuilder {...props} /
 export function WhileForm(props: FormProps) { return <ConditionBuilder {...props} />; }
 
 export function FunctionDefineForm({ data, onChange }: FormProps) {
-    return (<><label style={labelStyle}>함수 이름:</label><input value={data.funcName || ''} onChange={(e) => onChange('funcName', e.target.value)} style={inputStyle} /><label style={labelStyle}>매개변수:</label><input value={data.params || ''} onChange={(e) => onChange('params', e.target.value)} style={inputStyle} /></>);
+  return (
+    <>
+      <label style={labelStyle}>함수 이름:</label>
+      <input value={data.funcName || ''} onChange={(e) => onChange('funcName', e.target.value)} style={inputStyle} />
+      <label style={labelStyle}>매개변수:</label>
+      <input value={data.params || ''} onChange={(e) => onChange('params', e.target.value)} style={inputStyle} />
+    </>
+  );
 }
 
 export function FunctionCallForm({ data, onChange, functionOptions, variableOptions }: FormProps) {
-    return (
-      <div style={{ marginTop: '5px', padding: '10px', background: '#f9f9f9', border: '1px solid #eee' }}>
-        <label style={labelStyle}>호출할 함수:</label>
-        <SearchableSelect value={data.funcName || ''} onChange={(v) => onChange('funcName', v)} options={functionOptions || []} placeholder="함수 선택" />
-        <label style={labelStyle}>인자:</label>
-        <SearchableSelect value={data.args || ''} onChange={(v) => onChange('args', v)} options={variableOptions || []} placeholder="" />
-        <label style={labelStyle}>결과 저장 변수:</label>
-        <SearchableSelect value={data.outputVar || ''} onChange={(v) => onChange('outputVar', v)} options={variableOptions || []} placeholder="" />
-      </div>
-    );
+  return (
+    <div style={{ marginTop: '5px', padding: '10px', background: '#f9f9f9', border: '1px solid #eee' }}>
+      <label style={labelStyle}>호출할 함수:</label>
+      <SearchableSelect value={data.funcName || ''} onChange={(v) => onChange('funcName', v)} options={functionOptions || []} placeholder="함수 선택" />
+      <label style={labelStyle}>인자 (Args):</label>
+      <SearchableSelect value={data.args || ''} onChange={(v) => onChange('args', v)} options={variableOptions || []} placeholder="" />
+      <label style={labelStyle}>결과 저장 변수:</label>
+      <SearchableSelect value={data.outputVar || ''} onChange={(v) => onChange('outputVar', v)} options={variableOptions || []} placeholder="" />
+    </div>
+  );
 }
 
-/** [수정] 함수 반환 폼 */
 export function FunctionReturnForm({ data, onChange, variableOptions, isConnected }: FormProps) {
-    const options = variableOptions || [];
-    const isLinked = isConnected ? isConnected('data_in_1') : false;
-
-    return (
-      <>
-        <label style={labelStyle}>반환할 값 (Return Value):</label>
-        {/* [수정] 드롭다운 적용 */}
-        <SearchableSelect 
-          value={data.expression || ''} 
-          onChange={(v) => onChange('expression', v)} 
-          options={options} 
-          placeholder="예: result"
-          disabled={isLinked} 
-        />
-      </>
-    );
+  const isLinked = isConnected ? isConnected('data_in_1') : false;
+  return (
+    <>
+      <label style={labelStyle}>반환할 값 (Return):</label>
+      <SearchableSelect value={data.expression || ''} onChange={(v) => onChange('expression', v)} options={variableOptions || []} placeholder="예: result" disabled={isLinked} />
+    </>
+  );
 }
