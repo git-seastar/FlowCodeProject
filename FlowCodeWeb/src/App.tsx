@@ -14,24 +14,12 @@ import { SubgraphEditor } from './components/SubgraphEditor';
 import { generateJavaScriptCode } from './compiler'; 
 import { useFlowLogic } from './hooks/useFlowLogic';
 
-import { InputNode } from './components/InputNode';
-import { VariableNode } from './components/VariableNode';
-import { AssignNode } from './components/AssignNode';
-import { PrintNode } from './components/PrintNode';
-import { OperationNode } from './components/OperationNode';
-import { IfNode } from './components/IfNode'; 
-import { WhileNode } from './components/WhileNode';
-import { JoinNode } from './components/JoinNode';
-import { BreakNode } from './components/BreakNode';
-import { ArrayCreateNode } from './components/ArrayCreateNode';
-import { ArrayGetNode } from './components/ArrayGetNode';
-import { ArrayModifyNode } from './components/ArrayModifyNode';
-import { FunctionDefineNode } from './components/FunctionDefineNode';
-import { FunctionCallNode } from './components/FunctionCallNode';
-import { FunctionStartNode } from './components/FunctionStartNode';
-import { FunctionReturnNode } from './components/FunctionReturnNode';
-import { PromptNode } from './components/PromptNode';
-import { ParseIntNode } from './components/ParseIntNode';
+import { InputNode, JoinNode, BreakNode } from './components/flowNodes';
+import { VariableNode, AssignNode, OperationNode, ParseIntNode } from './components/varNodes';
+import { PrintNode, PromptNode } from './components/ioNodes';
+import { IfNode, WhileNode } from './components/controlNodes';
+import { ArrayCreateNode, ArrayGetNode, ArrayModifyNode } from './components/arrayNodes';
+import { FunctionDefineNode, FunctionCallNode, FunctionStartNode, FunctionReturnNode } from './components/funcNodes';
 
 // 👇 [중요] 이 부분이 누락되면 에러가 발생합니다!
 const initialFlow = JSON.parse(localStorage.getItem('flowcode_save') || 'null');

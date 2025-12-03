@@ -1,4 +1,4 @@
-import React from 'react'; import { Handle, Position } from 'reactflow'; import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
+import React from 'react'; import { Handle, Position } from 'reactflow'; import { HandleStyles, NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';
 export function BreakNode() {
   const theme = NodeColors.repeat;
   return (

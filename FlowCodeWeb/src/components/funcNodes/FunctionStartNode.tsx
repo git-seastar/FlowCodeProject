@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'; import { Handle, Position, useUpdateNodeInternals } from 'reactflow'; import type { NodeProps } from 'reactflow'; import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
+import React, { useEffect } from 'react'; import { Handle, Position, useUpdateNodeInternals } from 'reactflow'; import type { NodeProps } from 'reactflow'; import { HandleStyles, NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';
 
 export interface FunctionStartData { params: string; }
 

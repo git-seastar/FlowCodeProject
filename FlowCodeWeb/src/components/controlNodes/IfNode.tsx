@@ -1,4 +1,4 @@
-import React from 'react'; import { Handle, Position } from 'reactflow'; import { HandleStyles, NodeContainerStyle, NodeColors, LabelStyle } from '../styles/nodeStyles';
+import React from 'react'; import { Handle, Position } from 'reactflow'; import { HandleStyles, NodeContainerStyle, NodeColors, LabelStyle } from '../../styles/nodeStyles';
 import type { NodeProps } from 'reactflow';
 export function IfNode({ data }: NodeProps<{condition: string; _visualOverride?: string}>) {
   const theme = NodeColors.if;

@@ -7,7 +7,7 @@
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';
-import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
+import { HandleStyles, NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';
 
 export interface PromptData {
   varName: string; // 저장할 변수

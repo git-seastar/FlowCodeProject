@@ -1,4 +1,4 @@
-import React from 'react'; import { Handle, Position } from 'reactflow'; import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
+import React from 'react'; import { Handle, Position } from 'reactflow'; import { HandleStyles, NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';
 import type { NodeProps } from 'reactflow';
 export function PrintNode({ data }: NodeProps<any>) {
   const theme = NodeColors.print;

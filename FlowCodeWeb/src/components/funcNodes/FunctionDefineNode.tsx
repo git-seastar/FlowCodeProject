@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import type { NodeProps } from 'reactflow'; // type import
-import { NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
+import { NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';
 
 export interface FunctionDefineData {
   funcName: string;

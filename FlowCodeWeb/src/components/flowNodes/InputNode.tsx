@@ -8,7 +8,7 @@
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';
-import { HandleStyles, NodeColors } from '../styles/nodeStyles';
+import { HandleStyles, NodeColors } from '../../styles/nodeStyles';
 
 export function InputNode({ data }: NodeProps<{}>) {
   const theme = NodeColors.input;

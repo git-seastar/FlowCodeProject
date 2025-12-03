@@ -1,4 +1,4 @@
-import React from 'react'; import { Handle, Position } from 'reactflow'; import type { NodeProps } from 'reactflow'; import { HandleStyles, NodeContainerStyle, NodeColors } from '../styles/nodeStyles';
+import React from 'react'; import { Handle, Position } from 'reactflow'; import type { NodeProps } from 'reactflow'; import { HandleStyles, NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';
 export function FunctionReturnNode({ data }: NodeProps<{ expression: string }>) {
   const theme = NodeColors.arrayTeal;
   return (
