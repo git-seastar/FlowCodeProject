@@ -1,8 +1,9 @@
 /**
  * @file src/compiler.ts
- * @version V31.0-Final-Refactored
- * @description [최종 통합] 순환형, 하이브리드 입력, 배열 로직을 처리하는 JS 코드 생성기.
- * - 가독성을 위해 Indentation 및 Helper 함수 분리.
+ * @version V31.1-Refactored-BugFix
+ * @description [최종 수정] 
+ * 1. 가독성 개선 및 Helper 함수 분리 (Refactored)
+ * 2. While 노드 핸들 ID 불일치 버그 수정 (Fix: code_loop_* -> loop_*)
  */
 import type { Node, Edge } from 'reactflow';
 
@@ -17,25 +18,17 @@ const toSafeName = (name: string): string => {
   return `usr_${name.trim()}`;
 };
 
-// [Fix] 배열/객체 리터럴 및 숫자 보존 로직
+// [Helper] 배열/객체 리터럴 및 숫자 보존 로직
 const processManualValue = (val: string) => {
   if (!val) return '0';
   const trimmed = val.trim();
   
-  // 1. 숫자면 그대로 반환
+  // 1. 숫자, 문자열, 배열/객체 리터럴은 그대로 반환
   if (!isNaN(Number(trimmed))) return trimmed;
+  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) return trimmed;
+  if ((trimmed.startsWith('[') && trimmed.endsWith(']')) || (trimmed.startsWith('{') && trimmed.endsWith('}'))) return trimmed;
   
-  // 2. 문자열 리터럴("...", '...')이면 그대로 반환
-  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
-    return trimmed;
-  }
-  
-  // 3. 배열/객체 리터럴이면 그대로 반환 (변수명화 X)
-  if ((trimmed.startsWith('[') && trimmed.endsWith(']')) || (trimmed.startsWith('{') && trimmed.endsWith('}'))) {
-    return trimmed;
-  }
-  
-  // 4. 그 외에는 변수명으로 간주하여 변환
+  // 2. 그 외는 변수명으로 처리
   return toSafeName(trimmed);
 };
 
@@ -58,13 +51,13 @@ export const generateJavaScriptCode = (
 
   // 2. 엣지 분류 (Data Flow vs Code Flow)
   allEdges.forEach(e => {
-    // Data Flow: 데이터 입력 엣지
+    // Data Flow
     if (e.data?.flowType === 'dataFlow' || e.sourceHandle?.startsWith('data_')) {
       if (e.target && e.targetHandle) {
         inputEdges.set(`${e.target}/${e.targetHandle}`, e);
       }
     }
-    // Code Flow: 실행 흐름 엣지
+    // Code Flow (여기서 loop_ 접두어도 체크)
     if (e.data?.flowType === 'codeFlow' || e.sourceHandle?.startsWith('code_') || e.sourceHandle?.startsWith('loop_')) {
       if (!codeEdgesBySource.has(e.source)) codeEdgesBySource.set(e.source, []);
       codeEdgesBySource.get(e.source)!.push(e);
@@ -97,23 +90,21 @@ export const generateJavaScriptCode = (
     }
   });
 
-  // [Helper] 입력값 해결 (연결된 선이 있으면 그 변수 사용, 없으면 수동 입력값 사용)
+  // [Helper] 입력값 해결
   const resolveValue = (node: Node, handleIndex: number, manualValue: string): string => {
     const edge = inputEdges.get(`${node.id}/data_in_${handleIndex}`);
     if (edge) {
       const src = nodeMap.get(edge.source);
-      // 함수 인자(Function Params) 처리
       if (src?.type === 'functionStart' && edge.sourceHandle?.startsWith('data_out_')) {
         return toSafeName(edge.sourceHandle.replace('data_out_', ''));
       }
-      // 일반 변수 연결 처리
       const inputVarName = dataOutputs.get(edge.source);
       if (inputVarName) return inputVarName;
     }
     return processManualValue(manualValue);
   };
 
-  // [Helper] 조건문 빌더 (If/While)
+  // [Helper] 조건문 빌더
   const resolveConditionBuilder = (node: Node): string => {
     const getFinalVal = (idx: number, manual: string) => {
         const edge = inputEdges.get(`${node.id}/data_in_${idx}`);
@@ -194,6 +185,7 @@ export const generateJavaScriptCode = (
          if (declaredVars.has(arrName)) jsCode += `${arrName} = ${initVal};\n`;
          else { jsCode += `let ${arrName} = ${initVal};\n`; declaredVars.add(arrName); }
          
+         // 동적 핸들 입력 처리
          if (currentNode.data.inputCount > 0) {
              const count = currentNode.data.inputCount;
              const elements = [];
@@ -206,9 +198,7 @@ export const generateJavaScriptCode = (
                      } else {
                          elements.push(dataOutputs.get(edge.source) || 'null');
                      }
-                 } else {
-                     elements.push('null');
-                 }
+                 } else { elements.push('null'); }
              }
              jsCode += `${arrName} = [${elements.join(', ')}];\n`;
          }
@@ -258,13 +248,16 @@ export const generateJavaScriptCode = (
         
         jsCode += `let ${guardName} = 0;\nwhile (${condition}) {\n  if (++${guardName} > 1000) throw new Error("무한 루프 감지!");\n`;
         
-        const start = getNextNode(currentNode.id, 'code_loop_start');
+        // [Fix] code_loop_start -> loop_start
+        const start = getNextNode(currentNode.id, 'loop_start');
         if (start) {
-            jsCode += indentCode(buildCodeRecursive(start, { nodeId: currentNode.id, handleId: 'code_loop_return' }, new Set(declaredVars)));
+            // [Fix] code_loop_return -> loop_return
+            jsCode += indentCode(buildCodeRecursive(start, { nodeId: currentNode.id, handleId: 'loop_return' }, new Set(declaredVars)));
         }
         jsCode += `}\n`;
         
-        const exit = getNextNode(currentNode.id, 'code_loop_exit');
+        // [Fix] code_loop_exit -> loop_exit (이것 때문에 끊김 발생)
+        const exit = getNextNode(currentNode.id, 'loop_exit');
         if (exit) jsCode += buildCodeRecursive(exit, stopAt, declaredVars);
         return jsCode;
       }
