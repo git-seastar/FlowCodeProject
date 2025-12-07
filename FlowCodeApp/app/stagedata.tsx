@@ -1,3 +1,4 @@
+//기여자: 이도헌
 export type StageInfo = {
   id: number;
   title: string;

@@ -1,3 +1,4 @@
+//기여자: 이도헌
 import React, { useRef, useEffect } from "react";
 import {
   View,

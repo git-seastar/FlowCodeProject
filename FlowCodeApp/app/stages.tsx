@@ -1,7 +1,4 @@
-/**
- * @file app/stages.tsx
- * @description [수정] Clear 배지 디자인 변경 (#8FA68F, 하단 배치)
- */
+//기여자: 이도헌
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import {
   View,

@@ -1,3 +1,4 @@
+//기여자: 이도헌
 import { View, Text, StyleSheet, Pressable } from "react-native"; // Pressable 추가
 import { Link } from "expo-router";
 

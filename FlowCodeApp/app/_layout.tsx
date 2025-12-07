@@ -1,3 +1,4 @@
+//기여자: 이도헌
 /**
  * @file app/_layout.tsx
  * @description [수정] SafeAreaProvider 적용
