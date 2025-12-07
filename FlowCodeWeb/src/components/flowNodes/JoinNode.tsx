@@ -1,3 +1,4 @@
+//기여자: 서명교
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import { HandleStyles, NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';

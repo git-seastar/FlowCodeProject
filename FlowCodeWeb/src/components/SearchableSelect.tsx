@@ -1,3 +1,4 @@
+//기여자: 서명교
 /**
  * @file src/components/SearchableSelect.tsx
  * @description [UI] 검색 가능한 드롭다운 컴포넌트.
