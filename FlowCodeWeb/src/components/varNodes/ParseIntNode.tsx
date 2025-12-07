@@ -1,4 +1,9 @@
-//기여자: 서명교
+/**
+ * @file src/components/ParseIntNode.tsx
+ * @role 정수형 Parse 노드
+ * @contributors
+ *  - 서명교 : 관련 로직 전체
+ */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';

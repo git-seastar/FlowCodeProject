@@ -1,3 +1,9 @@
+/**
+ * @file src/components/forms/ControlForms.tsx
+ * @role 제어문 생성 / 수정 / 조회 폼 처리
+ * @contributors
+ *  - 서명교 : 로직 전체 구성
+ */
 import React from 'react';
 import { labelStyle, inputStyle, helpTextStyle } from '../../styles/formStyles';
 import { SearchableSelect } from '../SearchableSelect';

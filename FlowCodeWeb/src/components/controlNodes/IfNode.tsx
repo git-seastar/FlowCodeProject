@@ -1,3 +1,9 @@
+/**
+ * @file web/src/component/controlNodes/IfNode.tsx
+ * @role 제어문 노드
+ * @contributors
+ *  - 서명교 : 제어문 로직 전체
+ */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';

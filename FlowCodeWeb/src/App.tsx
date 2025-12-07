@@ -1,7 +1,9 @@
 /**
  * @file src/App.tsx
- * @version V31.6-Final-Fix-Refactored
- * @description [수정] 메인 앱 로직 통합. React Flow 설정, WebView 통신, 코드 실행기 포함.
+ * @role 구동 파일
+ * @contributors
+ *  - 이정교 : 기본 구조 구성, 기능 구현, Native 앱과 브릿지 통신 구현
+ *  - 서명교 : 구조 강화, 코드 가독성 향상
  */
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'; 
 import ReactFlow, { Controls, Background, ReactFlowProvider } from 'reactflow'; 

@@ -1,9 +1,9 @@
 /**
  * @file src/compiler.ts
- * @version V31.1-Refactored-BugFix
- * @description [최종 수정] 
- * 1. 가독성 개선 및 Helper 함수 분리 (Refactored)
- * 2. While 노드 핸들 ID 불일치 버그 수정 (Fix: code_loop_* -> loop_*)
+ * @role 컴파일러 역할의 컴포넌트, 노드 구성에 따라 코드 문자열 생성
+ * @contributors
+ *  - 이정교 : 기본 구조 구성, 기능 구현, 서브 그래프 기능 구현
+ *  - 서명교 : 컴파일러 내 은닉층 구현, 제어 / 반복 / 함수 기능 개선 등 고급 기능 구현
  */
 import type { Node, Edge } from 'reactflow';
 

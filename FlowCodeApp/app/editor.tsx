@@ -1,8 +1,10 @@
 /**
  * @file app/editor.tsx
- * @description [수정] SafeAreaView 교체 (react-native-safe-area-context)
+ * @role 
+ * @contributors
+ *  - 이도헌 : 파일 내 기본 세팅
+ *  - 이정교 : WebView 세팅, 브릿지 기본 구조
  */
-
 import React, { useRef } from 'react';
 import { StyleSheet, Alert } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -57,6 +59,6 @@ export default function EditorScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a', // 웹 앱 배경색과 맞추면 더 자연스럽습니다.
+    backgroundColor: '#0f172a', // 웹 앱 배경색과 맞춤
   },
 });

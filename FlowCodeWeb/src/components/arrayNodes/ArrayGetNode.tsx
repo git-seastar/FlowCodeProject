@@ -1,3 +1,10 @@
+/**
+ * @file web/src/component/arrayNodes/ArrayGetNode.tsx
+ * @role 배열 요소 Get 노드
+ * @contributors
+ *  - 서명교 : UX 개선 및 구조 확립
+ *  - 이정교 : 기초 구조 구축
+ */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';

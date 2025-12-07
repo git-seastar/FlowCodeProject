@@ -1,8 +1,8 @@
-//기여자: 서명교
 /**
  * @file src/components/forms/IOForms.tsx
- * @version V30.0-Refactored
- * @description [입출력] Prompt(입력 요청) 노드 설정 폼.
+ * @role 입출력 폼 처리
+ * @contributors
+ *  - 서명교 : 입출력 처리에 관한 Form 로직 전체 구성
  */
 import React from 'react';
 import { labelStyle, inputStyle, helpTextStyle } from '../../styles/formStyles';

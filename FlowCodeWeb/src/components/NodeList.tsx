@@ -1,4 +1,10 @@
-/** @file NodeList.tsx */
+/**
+ * @file src/components/NodeList.tsx
+ * @role 노드 리스트
+ * @contributors
+ *  - 이정교 : 기초 구조 구성
+ *  - 서명교 : 리팩토링
+ */
 import React from 'react';
 import { NODE_CATEGORIES } from '../constants/nodeDefinitions';
 import { categoryTitleStyle, firstCategoryTitleStyle, getNodeListButtonStyle } from '../styles/nodeListStyles';

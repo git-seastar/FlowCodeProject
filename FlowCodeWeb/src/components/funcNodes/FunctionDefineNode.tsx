@@ -1,3 +1,10 @@
+/**
+ * @file src/components/funcNodes/FunctionDefineNode.tsx
+ * @role 함수 정의 노드
+ * @contributors
+ *  - 이정교 : 기본 구조 구성
+ *  - 서명교 : 함수 구조 개선, 리팩토링
+ */
 import React from 'react';
 import type { NodeProps } from 'reactflow';
 import { NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';

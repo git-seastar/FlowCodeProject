@@ -1,3 +1,9 @@
+/**
+ * @file web/src/component/flowNodes/InputNode.tsx
+ * @role Input 노드
+ * @contributors
+ *  - 서명교 : 로직 전체
+ */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';

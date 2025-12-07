@@ -1,3 +1,9 @@
+/**
+ * @file src/components/ioNodes/PrintNode.tsx
+ * @role 출력 노드
+ * @contributors
+ *  - 이정교
+ */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';

@@ -1,3 +1,9 @@
+/**
+ * @file web/src/component/arrayNodes/ArrayModifyNode.tsx
+ * @role 배열 조정 노드
+ * @contributors
+ *  - 서명교 : 배열 조정 관련 로직 전체
+ */
 import React, { useEffect } from 'react';
 import { Handle, Position, useUpdateNodeInternals } from 'reactflow';
 import type { NodeProps } from 'reactflow';

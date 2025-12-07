@@ -1,3 +1,11 @@
+/**
+ * @file src/components/funcNodes/FunctionStartNode.tsx
+ * @role 함수 내 시작 노드
+ * @contributors
+ *  - 이정교 : 기본 구조 구성
+ *  - 서명교 : 리팩토링
+ */
+
 import React, { useEffect } from 'react';
 import { Handle, Position, useUpdateNodeInternals } from 'reactflow';
 import type { NodeProps } from 'reactflow';

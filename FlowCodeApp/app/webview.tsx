@@ -1,6 +1,8 @@
 /**
  * @file app/webview.tsx
- * @description [수정] SafeAreaView 적용으로 노치 대응 + 기존 채점 로직 유지
+ * @role 웹뷰 관리 컴포넌트
+ * @contributors
+ *  - 이정교 : 웹뷰 호출 / 통신 / 로컬 Async 저장 / 채점 로직
  */
 import React, { useRef } from "react";
 import { Platform, View, ActivityIndicator, Alert } from "react-native";
@@ -82,7 +84,7 @@ export default function WebScreen() {
         javaScriptEnabled={true}
         startInLoadingState
 
-        // 👇 [추가] iOS 제스처 충돌 방지 설정
+        // [추가] iOS 제스처 충돌 방지 설정
         bounces={false}            // iOS 특유의 스크롤 바운스(고무줄) 효과 제거
         scrollEnabled={false}      // 웹뷰 자체 스크롤 비활성화 (React Flow가 내부 스크롤 처리)
         overScrollMode="never"     // 안드로이드 오버스크롤 효과 제거

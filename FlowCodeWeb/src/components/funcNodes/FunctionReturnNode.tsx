@@ -1,3 +1,10 @@
+/**
+ * @file src/components/funcNodes/FunctionReturnNode.tsx
+ * @role 함수값 반환 노드
+ * @contributors
+ *  - 이정교 : 기본 구조 구성
+ */
+
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';

@@ -1,4 +1,10 @@
-/** @file SubgraphEditor.tsx */
+/**
+ * @file src/components/SubgraphEditor.tsx
+ * @role 서브 그래프(함수 내 추가 코드 에디터)
+ * @contributors
+ *  - 이정교 : 기능 도입 및 구현
+ *  - 서명교 : 리팩토링
+ */
 import React, { useState, useMemo, useEffect } from 'react'; 
 import ReactFlow, { Controls, Background, ReactFlowProvider } from 'reactflow';
 import type { Node, Edge } from 'reactflow'; 

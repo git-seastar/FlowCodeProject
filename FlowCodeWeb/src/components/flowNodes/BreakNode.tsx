@@ -1,4 +1,9 @@
-//기여자: 서명교
+/**
+ * @file web/src/component/flowNodes/BreakNode.tsx
+ * @role 탈출 노드
+ * @contributors
+ *  - 서명교 : 로직 전체
+ */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import { HandleStyles, NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';

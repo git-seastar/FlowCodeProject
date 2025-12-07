@@ -1,8 +1,9 @@
 /**
- * @file src/components/EditModal.tsx
- * @version V30.3-Refactored
- * @description [UI] 노드 속성 편집 모달.
- * 노드 타입에 따라 적절한 Form 컴포넌트를 렌더링합니다.
+ * @file src/components/Editmodal.tsx
+ * @role 노드 속성 판별에 따라 적절한 Form을 불러오는 컴포넌트
+ * @contributors
+ *  - 이정교 : 기초 구조 구성, Form 파일과 분리 리팩토링
+ *  - 서명교 : 신규 구조에 적합한 구조로 변경
  */
 import React, { useState, useEffect } from 'react';
 import type { Node, Edge } from 'reactflow';

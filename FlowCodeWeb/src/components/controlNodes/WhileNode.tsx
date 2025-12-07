@@ -1,3 +1,9 @@
+/**
+ * @file web/src/component/controlNodes/WhileNode.tsx
+ * @role 반복문 노드
+ * @contributors
+ *  - 서명교 : 반복문 로직 전체
+ */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';

@@ -1,3 +1,10 @@
+/**
+ * @file src/components/forms/ArrayForms.tsx
+ * @role 배열 생성 / 수정 / 조회 폼 처리
+ * @version V30.6-Refactored
+ * @contributors
+ *  - 이정교 : 로직 전체 구성, Form 파일로 리팩토링
+ */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';

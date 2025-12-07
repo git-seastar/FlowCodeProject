@@ -1,4 +1,11 @@
-//기여자: 이도헌
+/**
+ * @file app/stage-data.tsx
+ * @role 스테이지 데이터 관리
+ * @contributors
+ *  - 이도헌 : 파일 전체 구조
+ *  - 이정교 : 채점 로직 / 데이터 구조
+ *  - 서명교 : 알고리즘 문제 풀이 제시
+ */
 export type StageInfo = {
   id: number;
   title: string;

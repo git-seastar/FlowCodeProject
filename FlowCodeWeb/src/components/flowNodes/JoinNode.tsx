@@ -1,4 +1,9 @@
-//기여자: 서명교
+/**
+ * @file web/src/component/flowNodes/JoinNode.tsx
+ * @role Join 노드
+ * @contributors
+ *  - 서명교 : 로직 전체
+ */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import { HandleStyles, NodeContainerStyle, NodeColors } from '../../styles/nodeStyles';

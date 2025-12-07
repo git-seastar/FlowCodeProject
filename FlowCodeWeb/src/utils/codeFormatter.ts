@@ -1,4 +1,9 @@
-/** @file src/utils/codeFormatter.ts */
+/**
+ * @file src/utils/codeFormatter.ts
+ * @role 코드 미리보기에서 코드를 보기 좋게 서식하는 컴포넌트
+ * @contributors
+ *  - 이정교 : 코드 서식 로직 전체
+ */
 export const formatCode = (code: string): string => {
   if (!code) return '';
   const lines = code.split('\n'); let indentLevel = 0; const indentString = '  ';

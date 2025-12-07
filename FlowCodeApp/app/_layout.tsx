@@ -1,7 +1,8 @@
-//기여자: 이도헌
 /**
  * @file app/_layout.tsx
- * @description [수정] SafeAreaProvider 적용
+ * @role 앱 기본 레이아웃 작성
+ * @contributors
+ *  - 이도헌 : 파일 전체
  */
 import { Stack } from "expo-router";
 import { useEffect } from "react";

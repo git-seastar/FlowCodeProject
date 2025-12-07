@@ -1,3 +1,9 @@
+/**
+ * @file src/styles/nodeListStyles.ts
+ * @role 노드 리스트에 적용될 스타일 구성
+ * @contributors
+ *  - 이정교 : 임시 구성
+ */
 import React from 'react';
 export const categoryTitleStyle: React.CSSProperties = { fontWeight: 'bold', fontSize: '14px', color: '#333', marginTop: '15px', marginBottom: '5px', paddingBottom: '3px', borderBottom: '1px solid #ddd' };
 export const firstCategoryTitleStyle: React.CSSProperties = { ...categoryTitleStyle, marginTop: '5px' };

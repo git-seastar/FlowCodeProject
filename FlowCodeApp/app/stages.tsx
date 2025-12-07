@@ -1,4 +1,10 @@
-//기여자: 이도헌
+/**
+ * @file app/stage.tsx
+ * @role 스테이지
+ * @contributors
+ *  - 이도헌 : 파일 전체 구조
+ *  - 이정교 : 클리어 기록 저장 / 제거 로직
+ */
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import {
   View,

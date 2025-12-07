@@ -1,8 +1,8 @@
-//기여자: 서명교
 /**
  * @file src/components/SearchableSelect.tsx
- * @description [UI] 검색 가능한 드롭다운 컴포넌트.
- * 외부 클릭 시 닫힘 처리 및 필터링 기능 포함.
+ * @role 드롭다운 검색 기능 컴포넌트
+ * @contributors
+ *  - 서명교 : 해당 로직 전체
  */
 import React, { useState, useEffect, useRef } from 'react';
 import { inputStyle } from '../styles/formStyles';

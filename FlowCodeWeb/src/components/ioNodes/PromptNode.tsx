@@ -1,4 +1,10 @@
-//기여자: 서명교
+/**
+ * @file src/components/ioNodes/PromptNode.tsx
+ * @role 사용자 입력 / 시스템 입력 노드
+ * @contributors
+ *  - 서명교 : 입력 처리 관련 로직 전체
+ */
+
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';

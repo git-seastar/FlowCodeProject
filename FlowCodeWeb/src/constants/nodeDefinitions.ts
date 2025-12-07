@@ -1,4 +1,10 @@
-/** @file src/constants/nodeDefinitions.ts */
+/**
+ * @file src/constants/nodeDefinitions.ts
+ * @role BottomPanel 내부에서 사용 가능한 노드 목록 정의
+ * @contributors
+ *  - 이정교 : 구조 구성 및 구현
+ *  - 서명교 : 신규 노드에 대한 추가 적용
+ */
 export type NodeDefinition = { type: string; label: string; color: string; contexts: string[]; defaultData: object; };
 export interface NodeCategory { title: string; items: NodeDefinition[]; }
 

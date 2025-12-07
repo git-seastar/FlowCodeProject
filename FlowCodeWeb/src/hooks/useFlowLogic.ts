@@ -1,7 +1,9 @@
 /**
  * @file src/hooks/useFlowLogic.ts
  * @version V31.4-Final-Refactored
- * @description [Refactor] Visual Override 로직 분리 및 코드 클리닝.
+ * @role 시각적 오버라이드 기능, 연결 간 스타일 / 애니메이션 등 공통 기능 처리 로직
+ * @contributors
+ *  - 이정교 : 해당 기능 구현 및 코드 분리
  */
 import { useState, useCallback, useMemo, useRef } from 'react';
 import { useNodesState, useEdgesState, addEdge, useReactFlow } from 'reactflow';

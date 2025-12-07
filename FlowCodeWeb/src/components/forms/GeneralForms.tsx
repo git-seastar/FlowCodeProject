@@ -1,3 +1,10 @@
+/**
+ * @file src/components/forms/GeneralForms.tsx
+ * @role 배열 생성 / 수정 / 조회 폼 처리
+ * @contributors
+ *  - 이정교 : 로직 구성
+ *  - 서명교 : 신규 구조에 맞는 리팩토링 적용
+ */
 import React from 'react';
 import { labelStyle, inputStyle, helpTextStyle } from '../../styles/formStyles';
 import { SearchableSelect } from '../SearchableSelect';

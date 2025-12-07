@@ -1,8 +1,11 @@
 /**
  * @file src/components/forms/ArrayForms.tsx
+ * @role 배열 생성 / 수정 / 조회 폼 처리
  * @version V30.6-Refactored
- * @description [배열] 생성, 조회, 수정(Push/Set) 폼 컴포넌트.
+ * @contributors
+ *  - 이정교 : 로직 전체 구성, Form 파일로 리팩토링
  */
+
 import React from 'react';
 import { labelStyle, inputStyle, helpTextStyle } from '../../styles/formStyles';
 import { SearchableSelect } from '../SearchableSelect';

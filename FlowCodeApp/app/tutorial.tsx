@@ -1,4 +1,9 @@
-//기여자: 이도헌
+/**
+ * @file tutorial.tsx
+ * @role 튜토리얼
+ * @contributors
+ *  - 이도헌 : 파일 전체
+ */
 import React, { useRef, useEffect } from "react";
 import {
   View,

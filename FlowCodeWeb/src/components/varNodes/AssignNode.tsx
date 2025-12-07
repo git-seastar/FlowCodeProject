@@ -1,3 +1,10 @@
+/**
+ * @file src/components/AssignNode.tsx
+ * @role 값 할당 노드
+ * @contributors
+ *  - 이정교 : 기초 구조 구성
+ *  - 서명교 : 리팩토링, UX 강화
+ */
 import React from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';

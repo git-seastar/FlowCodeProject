@@ -1,4 +1,10 @@
-/** @file BottomPanel.tsx */
+/**
+ * @file src/components/BottomPanel.tsx
+ * @role 코드 에디터 내 표기되는 하단 판넬
+ * @contributors
+ *  - 이정교 : 기초 구조 구성
+ *  - 서명교 : 노드 구분 배치
+ */
 import React, { useState } from 'react';
 import { NodeList } from './NodeList';
 import { formatCode, highlightCode, addLineNumbers } from '../utils/codeFormatter';

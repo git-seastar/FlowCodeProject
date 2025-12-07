@@ -1,4 +1,9 @@
-//기여자: 이도헌
+/**
+ * @file app/stage-detail.tsx
+ * @role 스테이지 설명
+ * @contributors
+ *  - 이도헌 : 파일 전체
+ */
 import React, { useRef, useState } from "react";
 import {
   ScrollView,

@@ -1,4 +1,9 @@
-/** @file src/styles/nodeStyles.ts */
+/**
+ * @file src/styles/nodeStyles.ts
+ * @role 각 노드 별로 적용될 스타일 구성
+ * @contributors
+ *  - 이정교 : 임시 구성
+ */
 import React from 'react';
 
 // 1. 핸들 스타일

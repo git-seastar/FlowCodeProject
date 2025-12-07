@@ -1,11 +1,16 @@
-//기여자: 이도헌
+/**
+ * @file app/index.tsx
+ * @role 앱 스타일
+ * @contributors
+ *  - 이도헌 : 파일 전체
+ */
 import { View, Text, StyleSheet, Pressable } from "react-native"; // Pressable 추가
 import { Link } from "expo-router";
 
 export default function MainScreen() {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>FlowCode 🚀</Text>
+      <Text style={styles.title}>FlowCode</Text>
 
       <View style={styles.buttonGroup}>
         {/* 해결: View -> Pressable 변경 */}

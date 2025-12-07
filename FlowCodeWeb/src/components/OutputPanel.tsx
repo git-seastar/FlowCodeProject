@@ -1,6 +1,9 @@
 /**
  * @file src/components/OutputPanel.tsx
- * @description [UI] 실행 결과를 보여주는 패널 (BottomPanel 내에서도 사용 가능).
+ * @role 출력 로그를 표기하는 판넬, BottomPanel 내부에 삽입
+ * @contributors
+ *  - 이정교 : 기초 구조 구성
+ *  - 서명교 : 리팩토링
  */
 import React from 'react';
 
